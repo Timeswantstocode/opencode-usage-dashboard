@@ -36,6 +36,10 @@ function exact(match: string, input: number, output: number, cacheRead: number):
   return { match, mode: 'exact', rate: { input, output, cacheRead } };
 }
 
+function prefix(match: string, input: number, output: number, cacheRead: number): RateRule {
+  return { match, mode: 'prefix', rate: { input, output, cacheRead } };
+}
+
 /** Known list prices; anything else uses the default fallback. */
 const ESTIMATED_RULES: RateRule[] = [
   exact('muse-spark-1.3-contributor-free', 0.1, 0.2, 0.002),
@@ -44,10 +48,40 @@ const ESTIMATED_RULES: RateRule[] = [
   exact('deepseek-v4-flash-free', 0.14, 0.28, 0.028),
   exact('minimax-m3.1-flash-free', 0.15, 0.6, 0.015),
   exact('glm-5.3-flash-free', 0.15, 0.5, 0.03),
-  exact('hy3-free', 0.14, 0.58, 0.035),
+  exact('hy3-free', 0.132, 0.528, 0.033),
+  exact('hy4-flash-free', 0.07, 0.281, 0.003),
   exact('mimo-v2.5-free', 0.14, 0.28, 0.0028),
   exact('mimo-v2.6-flash-free', 0.14, 0.28, 0.0028),
   exact('step-5-preview-free', 1, 2.7, 0.1),
+  exact('nemotron-3-ultra-free', 0.6, 2.4, 0.12),
+  exact('ling-3.0-flash-free', 0.075, 0.224, 0.015),
+  exact('ling-3.0-flash-fin-free', 0.075, 0.22, 0.015),
+  exact('beam-free', 0.3, 1, 0.04),
+  exact('laguna-s-2.1-free', 0, 0, 0),
+  exact('x-preview-f-free', 0, 0, 0),
+  exact('flint-40b-free', 0, 0, 0),
+  exact('tidepool-alpha-free', 0, 0, 0),
+  exact('big-pickle', 0, 0, 0),
+  exact('cat-jam-free', 0, 0, 0),
+  // List rates checked 2026-12-06 against models.dev, OpenAI, Lebrel and dealign.ai.
+  exact('gpt-6.1-sol', 2, 10, 0.1),
+  exact('gpt-6.2-sol', 2, 10, 0.1),
+  exact('claude-fable-5-2', 8, 40, 0.2),
+  exact('gemini-4-carbon', 4, 20, 0.2),
+  exact('glm-5-3-flash', 0.15, 0.5, 0.03),
+  exact('abliterated-model-large-v2', 5, 5, 0.5),
+  exact('z-ai/glm-5.1', 1.4, 4.4, 0.26),
+  exact('z-ai/glm-5.2', 1.4, 4.4, 0.26),
+  exact('minimaxai/minimax-m3', 0.3, 1.2, 0.06),
+  exact('poolside/laguna-xs-2.1', 0, 0, 0),
+  exact('deepseek-ai/deepseek-v4-flash', 0.15, 0.6, 0.003),
+  exact('moonshotai/kimi-k2.6', 0.95, 4, 0.16),
+  prefix('moonshotai/kimi-k3.1-pro', 2, 10, 0.2),
+  prefix('lebrel/deepseek-v4.1-flash-uncensored', 0.33, 1.32, 0.01),
+  prefix('dealignai/deepseek-v4.1-flash-uncensored', 0.3, 1.2, 0.03),
+  prefix('dealignai/glm-5.3-uncensored', 0.15, 0.5, 0.06),
+  prefix('uniboshi/kimi-k3-abliterated', 3, 15, 0.3),
+  prefix('deepseek-v4.1-flash-abliterated', 0.12, 0.45, 0.025),
   exact(METERED_ID, 0.12, 0.48, 0.0024),
 ];
 
