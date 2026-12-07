@@ -82,6 +82,13 @@ const ESTIMATED_RULES: RateRule[] = [
   prefix('dealignai/glm-5.3-uncensored', 0.15, 0.5, 0.06),
   prefix('uniboshi/kimi-k3-abliterated', 3, 15, 0.3),
   prefix('deepseek-v4.1-flash-abliterated', 0.12, 0.45, 0.025),
+  // List rates checked 2026-12-07 against Anthropic, SubQ, Abliteration, OpenAI, Amazon Bedrock and DeepSeek.
+  exact('claude-fable-5.2', 8, 40, 0.2),
+  exact('subq-savant-1.4-free', 0.1, 0.5, 0.01),
+  exact('abliterated-model-large-flash', 1, 2, 0.1),
+  exact('gpt-6.2-astra', 8, 40, 0.4),
+  exact('amazon/ergo-1.0:free', 1, 3, 0.03),
+  exact('deepseek/deepseek-v4.1-flash:free', 0.15, 0.6, 0.003),
   exact(METERED_ID, 0.12, 0.48, 0.0024),
 ];
 
