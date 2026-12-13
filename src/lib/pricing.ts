@@ -89,6 +89,10 @@ const ESTIMATED_RULES: RateRule[] = [
   exact('gpt-6.2-astra', 8, 40, 0.4),
   exact('amazon/ergo-1.0:free', 1, 3, 0.03),
   exact('deepseek/deepseek-v4.1-flash:free', 0.15, 0.6, 0.003),
+  // List rates checked 2026-12-13 against OpenAI pricing and models.dev (Meta).
+  exact('gpt-6.3-astra', 8, 40, 0.4),
+  exact('gpt-6-astra', 10, 50, 1),
+  exact('muse-ember-1.1-free', 0.07, 0.35, 0.002),
   exact(METERED_ID, 0.12, 0.48, 0.0024),
 ];
 
