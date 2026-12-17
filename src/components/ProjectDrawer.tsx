@@ -77,6 +77,9 @@ export function ProjectDrawer({ project, card, from, to, onFilter, onClose }: Pr
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  // Freeze range bounds at open: the stats poll bumps `to` every 2s, which
+  // would otherwise re-run the fetch effect and flash the loading skeleton.
+  const boundsRef = useRef({ from, to });
 
   // Capture the opener, move focus inside, and stop the page scrolling behind.
   useEffect(() => {
@@ -98,7 +101,7 @@ export function ProjectDrawer({ project, card, from, to, onFilter, onClose }: Pr
 
     const load = async (): Promise<void> => {
       try {
-        const query = `?card=${encodeURIComponent(card)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+        const query = `?card=${encodeURIComponent(card)}&from=${encodeURIComponent(boundsRef.current.from)}&to=${encodeURIComponent(boundsRef.current.to)}`;
         const response = await fetch(`/api/project/${encodeURIComponent(project.slug)}${query}`, {
           cache: 'no-store',
           signal: controller.signal,
@@ -117,7 +120,7 @@ export function ProjectDrawer({ project, card, from, to, onFilter, onClose }: Pr
 
     void load();
     return () => controller.abort();
-  }, [project.slug, card, from, to]);
+  }, [project.slug, card]);
 
   // Escape closes; Tab is trapped inside the dialog.
   useEffect(() => {

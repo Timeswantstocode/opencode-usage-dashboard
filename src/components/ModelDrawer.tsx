@@ -80,6 +80,9 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  // Freeze range bounds at open: the stats poll bumps `to` every 2s, which
+  // would otherwise re-run the fetch effect and flash the loading skeleton.
+  const boundsRef = useRef({ from, to });
 
   const { model, common, provider, variant } = target;
 
@@ -103,7 +106,7 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
 
     const load = async (): Promise<void> => {
       try {
-        const query = new URLSearchParams({ card, from, to });
+        const query = new URLSearchParams({ card, from: boundsRef.current.from, to: boundsRef.current.to });
         if (common) {
           query.set('common', common);
         } else {
@@ -129,7 +132,7 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
 
     void load();
     return () => controller.abort();
-  }, [model, common, provider, variant, card, from, to]);
+  }, [model, common, provider, variant, card]);
 
   // Escape closes; Tab is trapped inside the dialog.
   useEffect(() => {
