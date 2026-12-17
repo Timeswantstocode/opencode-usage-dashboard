@@ -25,7 +25,7 @@ export interface ShareSnapshot {
   year: number; tokenTotal: number; tokensLabel: string; costLabel: string; cardLabel: string; card: CardId;
   sessions: number; activeDays: number; longestStreak: number; topModel: string; topModelShare: number;
   topProject: string; topProjectShare: number; cacheRead: number; cacheReadLabel: string; cacheHitRate: number;
-  /** Range-scoped merged, idle-capped hours from `totals.activeHours`; the session merge only back-fills an absent/zero total. */
+  /** Range-scoped merged active hours from `totals.activeHours` (message-gap intervals); the session-span merge only back-fills an absent/zero total. */
   hoursActive: number;
   /** Highest single-day token count in the range, 0 when there is no activity. */
   peakDayTokens: number;
@@ -143,7 +143,7 @@ function mergedHours(intervals: { start: number; end: number }[]): number {
   return total / 3_600_000;
 }
 
-/** Fallback for `totals.activeHours`: raw intervals capped at 8h, then unioned. */
+/** Fallback for `totals.activeHours`: session message spans capped at 8h, then unioned. */
 function sessionHours(sessions: SessionStat[]): number {
   const cap = 8 * 3_600_000;
   return mergedHours(sessions.map((session) => {

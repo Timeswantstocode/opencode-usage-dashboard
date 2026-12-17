@@ -5,18 +5,22 @@
  * cache in `.data/extras.json`. The expensive tables are scanned once; every
  * later request only re-reads rows past the stored cursor plus a short tail
  * window, so in-flight messages still settle. Session-level figures
- * (concurrency, throughput and the summary-diff fallback) come from
- * `session_v2`, which is small enough to aggregate on every request.
+ * (concurrency and the summary-diff fallback) come from `session_v2`, which is
+ * small enough to aggregate on every request. Throughput's active hours come
+ * from the sidecar `msg` table (`.data/usage.db`), read fresh each request.
  *
- * Code output is kept as timestamped per-message edit events, so every range
- * (today/7d/30d/90d/all) is answered from the same cache without another scan.
- * An edit event is only rewritten when its message changes, which keeps the
- * figures fresh without re-reading the multi-hundred-megabyte message table.
+ * Code output is kept as timestamped per-message code-writing events (`edit`,
+ * `patch` and completed `write` calls), so every range (today/7d/30d/90d/all)
+ * is answered from the same cache without another scan. An event is only
+ * rewritten when its message changes, which keeps the figures fresh without
+ * re-reading the multi-hundred-megabyte message table.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { messageActivity, unionMs } from './activeTime';
+import { ensureCache, getCache } from './db';
 import { resolveSourceDb } from './paths';
 import {
   DAY_MS,
@@ -33,7 +37,7 @@ const SOURCE_DB = resolveSourceDb();
 const CACHE_DIR = path.join(process.cwd(), '.data');
 const CACHE_FILE = path.join(CACHE_DIR, 'extras.json');
 /** Bump when the cache shape changes; older files are rebuilt from scratch. */
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 
 /**
  * The newest messages are re-read on every refresh: OpenCode updates a message
@@ -50,9 +54,6 @@ const CODE_TAIL_ROWS = 120;
  */
 const CODE_SWEEP_MS = 15_000;
 const CODE_SWEEP_SLACK_MS = 60_000;
-
-/** A session reopened days later was not days of continuous work. */
-const MAX_ACTIVE_SPAN_MS = 8 * 60 * 60 * 1000;
 
 const RANGE_DAYS: Record<Exclude<RangeKey, 'all'>, number> = {
   today: 1,
@@ -167,7 +168,7 @@ type ToolAgg = {
   buckets: Record<string, number>;
 };
 
-/** One file touched by an `edit` call, with that call's line counts. */
+/** One file touched by a code-writing call, with that call's line counts. */
 type CodeFile = {
   path: string;
   additions: number;
@@ -175,9 +176,9 @@ type CodeFile = {
 };
 
 /**
- * The edit calls found in one message. Keyed by `session_message.rowid`, so a
- * re-read replaces the message's previous contribution instead of adding it
- * twice. `ts` is the message timestamp, the only stable per-edit time.
+ * The code-writing calls found in one message. Keyed by `session_message.rowid`,
+ * so a re-read replaces the message's previous contribution instead of adding
+ * it twice. `ts` is the message timestamp, the only stable per-call time.
  */
 type CodeEdit = {
   ts: number;
@@ -282,10 +283,19 @@ const PART_TOOL_SQL = `
     and not exists (select 1 from session_message m where m.id = p.message_id)`;
 
 /**
- * `edit` calls with their per-file line counts. Older builds write a single
- * `filediff` object, newer ones a `files` array; a call never carries both, but
- * the array wins if it ever does. The path filter is appended by the caller
- * (`rowid` for the append-only scan, `time_updated` for the late-edit sweep).
+ * Code-writing tool calls with their per-file line counts, one union branch per
+ * shape:
+ *
+ * - `edit` and `patch` carry per-file counts. Older builds write a single
+ *   `filediff` object, newer ones a `files` array; a call never carries both,
+ *   but the array wins if it ever does.
+ * - Completed `write` calls carry the whole file in `state.input.content`. The
+ *   line count is computed here (`1 + newline count`, `0` for empty content) so
+ *   file content never leaves the database; a write contributes no deletions.
+ *
+ * The path filter is appended by the caller (`rowid` for the append-only scan,
+ * `time_updated` for the late-edit sweep). It appears in both union branches,
+ * so the caller binds the same value twice.
  */
 const EDIT_SQL = (filter: string): string => `
   select m.rowid as rowid,
@@ -308,9 +318,29 @@ const EDIT_SQL = (filter: string): string => `
   where m.type = 'assistant'
     and ${filter}
     and json_extract(j.value, '$.type') = 'tool'
-    and (json_extract(j.value, '$.name') = 'edit' or json_extract(j.value, '$.tool') = 'edit')
+    and (json_extract(j.value, '$.name') in ('edit', 'patch')
+      or json_extract(j.value, '$.tool') in ('edit', 'patch'))
     and (json_type(j.value, '$.state.metadata.files') = 'array'
-      or json_type(j.value, '$.state.metadata.filediff') = 'object')`;
+      or json_type(j.value, '$.state.metadata.filediff') = 'object')
+  union all
+  select m.rowid as rowid,
+    m.session_id as sessionId,
+    m.time_created as ts,
+    coalesce(
+      json_extract(j.value, '$.state.input.path'),
+      json_extract(j.value, '$.state.input.filePath')
+    ) as file,
+    case when length(json_extract(j.value, '$.state.input.content')) > 0
+      then length(json_extract(j.value, '$.state.input.content'))
+        - length(replace(json_extract(j.value, '$.state.input.content'), char(10), '')) + 1
+      else 0 end as added,
+    0 as removed
+  from session_message m, json_each(m.data, '$.content') j
+  where m.type = 'assistant'
+    and ${filter}
+    and json_extract(j.value, '$.type') = 'tool'
+    and (json_extract(j.value, '$.name') = 'write' or json_extract(j.value, '$.tool') = 'write')
+    and json_extract(j.value, '$.state.status') = 'completed'`;
 
 const EDIT_BY_ROWID_SQL = EDIT_SQL('m.rowid > ?');
 const EDIT_BY_UPDATED_SQL = EDIT_SQL('m.time_updated > ?');
@@ -471,10 +501,11 @@ function mergeAgg(base: Agg, extra: Agg): Agg {
   return merged;
 }
 
-/** Parse `edit` calls into per-message events, replacing nothing yet. */
+/** Parse code-writing calls into per-message events, replacing nothing yet. */
 function collectEdits(db: DatabaseSync, sql: string, from: number): CodeEdits {
   const edits: CodeEdits = {};
-  for (const row of db.prepare(sql).iterate(from)) {
+  // Both union branches filter on the same bound value.
+  for (const row of db.prepare(sql).iterate(from, from)) {
     const file = stringValue(row.file);
     if (!file) continue;
     const key = String(numberValue(row.rowid));
@@ -497,9 +528,10 @@ function collectEdits(db: DatabaseSync, sql: string, from: number): CodeEdits {
  * Bring the cached edit events up to date.
  *
  * New rows are read past the cursor; the newest rows are re-read on every
- * request because a message can gain its `edit` metadata while it streams. A
- * message updated after its row left the tail is caught by the periodic
- * `time_updated` sweep. Returns true when the cache should be written.
+ * request because a message can gain its `edit`/`patch` metadata or complete a
+ * `write` while it streams. A message updated after its row left the tail is
+ * caught by the periodic `time_updated` sweep. Returns true when the cache
+ * should be written.
  */
 function updateEdits(db: DatabaseSync, state: CacheState, head: number): boolean {
   const now = Date.now();
@@ -781,6 +813,7 @@ function buildPayload(
   agg: Agg,
   sessions: SessionRow[],
   edits: CodeEdits,
+  activeMs: number,
   range: RangeKey,
   bounds: CustomBounds | null,
   generatedAt: string,
@@ -788,7 +821,6 @@ function buildPayload(
   const now = Date.parse(generatedAt);
   const titles = new Map<string, string>();
 
-  let activeMs = 0;
   let longestSessionMs = 0;
   let longestSessionTitle = '';
   let totalTokens = 0;
@@ -797,7 +829,6 @@ function buildPayload(
     titles.set(session.id, session.title || 'Untitled');
 
     const span = Math.max(0, session.updated - session.created);
-    activeMs += Math.min(span, MAX_ACTIVE_SPAN_MS);
     if (span > longestSessionMs) {
       longestSessionMs = span;
       longestSessionTitle = session.title || 'Untitled';
@@ -830,6 +861,8 @@ function buildPayload(
   const shellCalls = (agg.tools.bash?.calls ?? 0) + (agg.tools.shell?.calls ?? 0);
   const shellErrors = (agg.tools.bash?.errors ?? 0) + (agg.tools.shell?.errors ?? 0);
 
+  // Lifetime active hours via the stats rule (5-minute message gaps, unioned
+  // across sessions), so the two views divide tokens by the same definition.
   const activeHours = activeMs / 3_600_000;
 
   return {
@@ -873,7 +906,19 @@ function buildPayload(
   };
 }
 
-function refresh(range: RangeKey, bounds: CustomBounds | null): ExtrasResponse {
+async function refresh(range: RangeKey, bounds: CustomBounds | null): Promise<ExtrasResponse> {
+  // Lifetime active hours come from the sidecar `msg` table, the same copy the
+  // stats endpoint reads; syncing it first keeps the figure fresh.
+  await ensureCache();
+  const timestampsBySession = new Map<string, number[]>();
+  for (const row of getCache().prepare('select session_id, ts from msg').iterate()) {
+    const sessionId = stringValue(row.session_id);
+    const stamps = timestampsBySession.get(sessionId);
+    if (stamps) stamps.push(numberValue(row.ts));
+    else timestampsBySession.set(sessionId, [numberValue(row.ts)]);
+  }
+  const activeMs = unionMs(messageActivity(timestampsBySession.values()).intervals);
+
   const db = openSource();
   const cached = readCache();
   const state: CacheState = cached?.state ?? {
@@ -936,7 +981,7 @@ function refresh(range: RangeKey, bounds: CustomBounds | null): ExtrasResponse {
 
   const merged = mergeAgg(state.base, tail);
   const generatedAt = new Date().toISOString();
-  const payload = buildPayload(merged, sessions, state.edits, range, bounds, generatedAt);
+  const payload = buildPayload(merged, sessions, state.edits, activeMs, range, bounds, generatedAt);
 
   // Rewriting a six-figure cache file on every 5s poll would be wasteful;
   // only persist when the database actually moved. Re-reading the edit tail

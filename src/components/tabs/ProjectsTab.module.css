@@ -404,6 +404,19 @@
   background: var(--elem);
 }
 
+.row:not(.active):hover td:first-child {
+  border-left-color: var(--line-strong);
+}
+
+.row:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.row:focus-visible td {
+  background: var(--elem);
+}
+
 .active td {
   background: var(--elem);
 }

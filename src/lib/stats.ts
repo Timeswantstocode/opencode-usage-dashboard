@@ -1,5 +1,5 @@
 import { aggregate } from './aggregate';
-import type { RawRow, SessionInterval, SessionMeta } from './aggregate';
+import type { RawRow, SessionMeta } from './aggregate';
 import { ensureCache, getCache } from './db';
 import { applyPricing, getRateCard, isCardId, rateCardMeta } from './pricing';
 import { loadPricing } from './pricingFile';
@@ -119,7 +119,7 @@ export async function buildStats(options: StatsOptions): Promise<StatsResponse> 
 
   const sessionMeta = new Map<string, SessionMeta>();
   const metaRows = db
-    .prepare('select id, title, project, agent, model, parent_id, created, updated from sess')
+    .prepare('select id, title, project, agent, model, parent_id from sess')
     .all() as {
     id: string;
     title: string | null;
@@ -127,27 +127,8 @@ export async function buildStats(options: StatsOptions): Promise<StatsResponse> 
     agent: string | null;
     model: string | null;
     parent_id: string | null;
-    created: number | null;
-    updated: number | null;
   }[];
 
-  // The provider filter keeps every session that used that provider at least
-  // once, over its whole life — not only the sessions with a message inside the
-  // selected range. One distinct query, only when the filter is set.
-  const providerSessions = provider
-    ? new Set(
-        (
-          db.prepare('select distinct session_id from msg where lower(provider) = ?').all(provider) as {
-            session_id: string;
-          }[]
-        ).map((row) => row.session_id),
-      )
-    : null;
-
-  // Time stats share this one `sess` scan. The intervals stay unfiltered by
-  // range: `aggregate` clips them to `[rangeStart, rangeEnd]` for `totals` and
-  // keeps the raw ones for `lifetime`. The project and provider filters apply.
-  const sessionIntervals: SessionInterval[] = [];
   for (const row of metaRows) {
     sessionMeta.set(row.id, {
       title: row.title,
@@ -156,9 +137,6 @@ export async function buildStats(options: StatsOptions): Promise<StatsResponse> 
       model: row.model,
       parentId: row.parent_id,
     });
-    if (project && (row.project ?? '').toLowerCase() !== project) continue;
-    if (providerSessions && !providerSessions.has(row.id)) continue;
-    sessionIntervals.push({ created: row.created ?? 0, updated: row.updated ?? 0 });
   }
 
   // The range panels never look past `rangeEnd`. A window ending before now is
@@ -180,7 +158,6 @@ export async function buildStats(options: StatsOptions): Promise<StatsResponse> 
     now: rangeEnd,
     projectNames: readProjectNames(db),
     sessionMeta,
-    sessionIntervals,
     projectShareBase,
   });
 
@@ -203,7 +180,6 @@ export async function buildStats(options: StatsOptions): Promise<StatsResponse> 
       now,
       projectNames: readProjectNames(db),
       sessionMeta,
-      sessionIntervals,
       projectShareBase,
     });
     stats.lifetime = full.lifetime;

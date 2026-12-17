@@ -140,44 +140,44 @@ Costs are estimates computed from token counts and rate cards, not invoices.
 | Subagent marker | `sess.parent_id` is not null | `sess.parent_id` | A parent may itself be a subagent. |
 
 The session table's durations are message spans capped at the 300 largest
-sessions. The wall-clock figures below use the `sess` table instead and cover
-every session.
+sessions. The figures below use the same message spans over every session, plus
+message-gap active intervals from `msg.ts`.
 
 ## Time
 
-Wall-clock time from the cache `sess` table (copied from the source
-`session_v2` rows), not from `msg.ts`. Durations are milliseconds unless the
-row says hours. The same `sess` scan produces two scopes:
+Wall-clock time inferred from the cache `msg` timestamps, not from the `sess`
+table. `[sess.created, sess.updated]` is first-to-last session activity: the
+agent loop keeps updating a session long after its last message, so those
+stamps overstate work by orders of magnitude. Active time is instead built from
+the in-scope message timestamps, and the same rows produce two scopes:
 
-- **Range-scoped** — `totals.activeHours`, `totals.activeHoursCapped`, and
-  `totals.sessionMs`. Each `[created, updated]` interval is clipped to the
-  selected `range` before anything is counted, so a Today view covers at most
-  today.
+- **Range-scoped** — `totals.activeHours` and `totals.sessionMs`. Every
+  interval and span is clipped to the selected `range` before anything is
+  counted, so a Today view covers at most today. Rows from before
+  `range.from` are still fetched, so a gap that crosses the range start still
+  has its predecessor to form the interval, which the clip then trims.
 - **Lifetime** — `lifetime.activeHours` and `lifetime.sessionMs`. No clip:
   `range` never filters them, so a Today view and an All view report the same
   values. `range=all` clips nothing, so both scopes report identical figures.
 
-The `project` filter matches `sess.project`. The `provider` filter keeps the
-sessions with at least one `msg` row from that provider, over their whole life.
-Parent and subagent sessions both count — they are separate `sess` rows — and
-the merge removes their overlap. The `sess` set can be larger than
-`totals.sessions`, which only counts sessions with a token-bearing message in
-the selected range; a session with no messages still contributes its interval
-here.
+The `project` filter matches `msg.project` and the `provider` filter matches
+`lower(msg.provider)`; only rows of the selection (before the range cut) form
+intervals or spans. A session with no messages in scope contributes nothing.
+Parent and subagent sessions are separate message streams; their intervals
+overlap and the union counts that time once.
 
 | Metric | Formula | Source | Caveat |
 | --- | --- | --- | --- |
-| Session interval | `[sess.created, sess.updated]` | `sess.created`, `sess.updated` | Rows with `updated <= created` are ignored. The interval includes idle time because it is stamped by the agent loop, not by messages. |
-| Range clip | `[max(created, range.from), min(updated, range.to)]` | Same, plus the selected range | Range-scoped figures only. The interval is dropped when `end <= start`, so nothing outside the range is counted. `range.to` is the server clock, so an open session stops at `now`. |
-| Idle cap | `min(clipped duration, 8h)` | Same | A session left open for days is not days of work. 8 hours is the same cap the extras view uses. |
-| Merged duration | Union of the capped intervals: sort by start, then extend the current block while the next start is `<=` its end. Touching intervals merge too. | Same | Sessions running side by side (a parent and its subagents) count once. |
-| Active hours | `mergedDurationMs / 3,600,000`, one decimal | Same | `totals.activeHours`, range-scoped. Hours at the desk, not billable hours. `lifetime.activeHours` is the same formula without the range clip. |
-| Active hours capped | Union of the 8-hour-capped clipped intervals, then every merged block clamped to 8 hours, one decimal | Same | `totals.activeHoursCapped`, range-scoped; present only when it differs from `activeHours`. A floor for a chain of sessions that never pauses. |
-| Average session duration | `Σ d / n` over the raw durations of every clipped interval in scope | Same | `totals.sessionMs.avg` (range-scoped) and `lifetime.sessionMs.avg` (unclipped). Skewed by long-open sessions; prefer the median. Not the top-300 mean of the Sessions table. |
-| Median session duration | Middle of the ascending raw durations: `x[n/2]` for odd `n`, the mean of `x[n/2 − 1]` and `x[n/2]` for even `n` | Same | `totals.sessionMs.median` (range-scoped) and `lifetime.sessionMs.median`. |
-| p95 session duration | Nearest rank `x[ceil(0.95 × n) − 1]` | Same | `totals.sessionMs.p95` (range-scoped) and `lifetime.sessionMs.p95`. Raw, so days-long sessions set the tail. |
-| Longest session | `max(d)` over the raw durations | Same | `totals.sessionMs.longest` is clipped, so it cannot exceed the range's elapsed time; `lifetime.sessionMs.longest` can be days. |
-| Longest capped session | `max(min(d, 8h))` | Same | `totals.sessionMs.longestCapped` (range-scoped) and `lifetime.sessionMs.longestCapped`. Never above 8 hours. |
+| Active interval | Within one session, sort `ts` ascending; each consecutive pair with `0 < gap <= 5 min` is one interval `[t_i, t_{i+1}]` | `msg.ts` | A longer gap is idle and counts nothing. **Approx.** The 5-minute threshold is a heuristic for "still working", not a measured pause. |
+| Range clip | Each active interval is trimmed to `[range.from, range.to]` before the union and dropped when nothing remains | `msg.ts` and the selected range | Range-scoped figures only. `range.to` is the server clock for open ranges and the end of the last local day for custom windows. |
+| Merged duration | Union of the active intervals: sort by start, then extend the current block while the next start is `<=` its end. Touching intervals merge too. | `msg.ts` | Sessions running side by side (a parent and its subagents) count once. |
+| Active hours | `mergedDurationMs / 3,600,000`, one decimal | `msg.ts` | `totals.activeHours`, range-scoped. Hours at the desk with messages, not billable hours. `lifetime.activeHours` is the same formula without the range clip. |
+| Session span | `max(ts) − min(ts)` for one session, ignoring zero spans | `msg.ts` | **Approx.** Idle gaps inside the span still count; a single-message session has no span. |
+| Average session duration | `Σ d / n` over the clipped session spans in scope | `msg.ts` | `totals.sessionMs.avg` (range-scoped) and `lifetime.sessionMs.avg` (unclipped). Skewed by long-open sessions; prefer the median. Not the top-300 mean of the Sessions table. |
+| Median session duration | Middle of the ascending spans: `x[n/2]` for odd `n`, the mean of `x[n/2 − 1]` and `x[n/2]` for even `n` | `msg.ts` | `totals.sessionMs.median` (range-scoped) and `lifetime.sessionMs.median`. |
+| p95 session duration | Nearest rank `x[ceil(0.95 × n) − 1]` | `msg.ts` | `totals.sessionMs.p95` (range-scoped) and `lifetime.sessionMs.p95`. Raw, so days-long spans set the tail. |
+| Longest session | `max(d)` over the spans | `msg.ts` | `totals.sessionMs.longest` is clipped, so it cannot exceed the range's elapsed time; `lifetime.sessionMs.longest` can be days. |
+| Longest capped session | `max(min(d, 8h))` | `msg.ts` | `totals.sessionMs.longestCapped` (range-scoped) and `lifetime.sessionMs.longestCapped`. Never above 8 hours. |
 
 ## Models
 
@@ -227,16 +227,20 @@ here.
 ## Code output
 
 These figures are **Approx.** They are derived from tool-call payloads, not
-from a git diff. Message content is not copied into the sidecar cache.
+from a git diff. Code-writing calls are read from `session_message.data`:
+`edit` and `patch` carry per-file line counts in `state.metadata.files` (or the
+older `state.metadata.filediff`), and completed `write` calls contribute their
+`state.input.content` line count, computed in SQL. Only paths and counts are
+copied into the extras cache; file content never leaves the database.
 
 | Metric | Formula | Source | Caveat |
 | --- | --- | --- | --- |
 | Output tokens | `Σ o` | `msg.output` | An exact token count, but not a count of code. |
 | Billable output | `Σ (o + r)` | `msg.output`, `msg.reasoning` | Includes reasoning, which is not visible code. |
-| Code-writing messages | Count of assistant messages containing an `edit`, `write`, or `patch` tool call | `part.data`, `session_message.data` | Tool names vary by agent and plugin. A message may contain several calls. |
-| Lines added | `+` lines in `edit`/`patch` diffs, plus every line of a `write` payload | Tool-call payloads | Whole-file writes count all lines as added, even unchanged ones. |
+| Code-writing messages | Count of assistant messages containing an `edit`, `patch`, or completed `write` tool call | `part.data`, `session_message.data` | Tool names vary by agent and plugin. A message may contain several calls. An unfinished `write` is not counted. |
+| Lines added | `+` lines in `edit`/`patch` diffs, plus every line of a completed `write` payload (`1 + newline count`, `0` for empty content) | Tool-call payloads | Whole-file writes count all lines as added, even unchanged ones. |
 | Lines removed | `−` lines in `edit`/`patch` diffs | Tool-call payloads | A `write` that replaces a file may not expose the old content, so removals can be undercounted. |
-| Files touched | `count(distinct path)` across code-writing calls | Tool-call `path`/`filePath` arguments | Renames and generated files count as touched. |
+| Files touched | `count(distinct path)` across code-writing calls | Tool-call `file`/`path`/`filePath` fields | Renames and generated files count as touched. |
 | Churn per session | `(lines added + lines removed) / count(distinct session_id)` | Tool-call payloads | **Approx.** Sensitive to whole-file writes. |
 | Lines per 1k output tokens | `(lines added + lines removed) / (Σ o / 1000)` | Tool calls and `msg.output` | **Approx.** A productivity ratio, not a quality measure. |
 
@@ -252,6 +256,7 @@ from a git diff. Message content is not copied into the sidecar cache.
 | Calls per session | `total_calls / count(distinct session_id)` | Same payloads and `msg` | Depends on how often the agent batches calls. |
 | Tokens per tool call | `Σ T / total_calls` | `msg` and tool payloads | **Approx.** Token counts attach to messages, not individual calls, so this is an average attribution, not per-call accounting. |
 | Top tools | Tools sorted by call count | Same payloads | A large `read`/`grep` count usually reflects exploration, not output. |
+| Tokens per active hour | Lifetime `Σ T` divided by lifetime active hours | `session_v2` token totals; `msg.ts` via `.data/usage.db` | **Approx.** The divisor is the same message-gap active time as `lifetime.activeHours` (5-minute gaps, unioned across sessions, no range clip), so it does not move with the selected range. |
 
 ## Records
 
@@ -296,7 +301,8 @@ figure (today's tokens) with a lifetime one (active days across all history). Th
 Every token, cost, and day figure is read from the same all-history day
 buckets that `series.daily` is built from; sessions and messages are counted
 in that same pass, so no extra query runs. `activeHours` and `sessionMs` read
-the same lifetime `sess` intervals as `totals`, with no range clip.
+the same message-gap intervals and message spans as `totals`, with no range
+clip.
 
 | Metric | Formula | Source | Caveat |
 | --- | --- | --- | --- |
@@ -309,8 +315,8 @@ the same lifetime `sess` intervals as `totals`, with no range clip.
 | `longestStreakEnd` | `YYYY-MM-DD` of the last day of that run | `msg.ts` | `null` when there is no active day. Ties go to the earliest run. |
 | `cacheHitRate` | `Σ cr / Σ (i + cr + cw)` over all history | `msg` token fields | 0-1, 0 when the denominator is 0. The denominator excludes output and reasoning. |
 | `firstDay` / `lastDay` | First and last active local day, `YYYY-MM-DD` | `msg.ts` | The history's activity span, not the selected range's bounds. Both fall back to today when the filters leave nothing active. |
-| `activeHours` | `mergedDurationMs / 3,600,000` over every raw session interval, one decimal | `sess.created`, `sess.updated` | Lifetime, never clipped by `range`; same formula as `totals.activeHours`. |
-| `sessionMs` | `{ avg, median, p95, longest, longestCapped }` over the raw session durations | Same | Lifetime, never clipped. `totals.sessionMs` uses the same fields after clipping each interval to the range. |
+| `activeHours` | `mergedDurationMs / 3,600,000` over the union of every message-gap active interval, one decimal | `msg.ts` | Lifetime, never clipped by `range`; same formula as `totals.activeHours` without the clip. |
+| `sessionMs` | `{ avg, median, p95, longest, longestCapped }` over the per-session message spans | `msg.ts` | Lifetime, never clipped. `totals.sessionMs` uses the same fields after clipping each span to the range. |
 
 ## Trends
 
@@ -354,7 +360,9 @@ atomically.
 2. **Concurrency** is inferred from session spans, not request timestamps.
 3. **Five-hour blocks** are a display grouping; each session is assigned whole
    to the block where it started, not split at the boundary.
-4. **Code lines and files** come from tool-call payloads, not a diff.
+4. **Code lines and files** come from tool-call payloads, not a diff:
+   `edit`/`patch` diff metadata plus completed `write` payloads, whose whole
+   content counts as added lines.
 5. **Project attribution** is a vote over path strings in tool calls.
 6. **Tokens per tool call** is an average, not per-call accounting.
 7. **Projected month** is a run-rate extrapolation.
@@ -364,8 +372,10 @@ atomically.
    need at least eight days; they describe the selected range, not a forecast.
 10. **Session durations** in the Sessions table are first-to-last message spans
     and include idle gaps.
-11. **Active hours** cap every `sess` interval at 8 hours and merge touching
-    intervals, so they measure time at the desk, not wall-clock time since a
-    session was opened. A session whose agent loop keeps updating for days
-    still counts at most 8 hours. Range-scoped hours clip the interval to the
-    range first (see Time), so a Today view cannot inherit lifetime hours.
+11. **Active hours** are inferred from message timestamps, not measured:
+    within a session, consecutive messages at most 5 minutes apart form an
+    active interval, so a longer silence is idle and counts nothing. Intervals
+    are unioned across sessions, so concurrent parent and subagent streams count
+    once, and clipped to the range first (see Time), so a Today view cannot
+    inherit lifetime hours. Session durations are each session's first-to-last
+    message span, and `longestCapped` clamps that span to 8 hours.

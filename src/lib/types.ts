@@ -145,7 +145,7 @@ export type SessionStat = {
   parentId: string | null;
 };
 
-/** Session wall-clock durations, in milliseconds. */
+/** Session message-span durations, in milliseconds: `max(msg.ts) - min(msg.ts)` per session. */
 export type SessionDurationStats = {
   /** Mean duration over every session in scope. */
   avg: number;
@@ -153,9 +153,9 @@ export type SessionDurationStats = {
   median: number;
   /** p95, nearest rank. */
   p95: number;
-  /** Longest duration; days when a session was left open. */
+  /** Longest span; days when a session was left open. */
   longest: number;
-  /** Longest duration after the 8-hour idle cap. */
+  /** Longest span after the 8-hour cap. */
   longestCapped: number;
 };
 
@@ -175,21 +175,16 @@ export type StatsTotals = {
   /** cacheRead / (input + cacheRead + cacheWrite), 0-1. */
   cacheHitRate: number;
   /**
-   * Merged, idle-capped hours inside the selected range. Every
-   * `[sess.created, sess.updated]` interval is first clipped to `[range.from,
-   * range.to]` and dropped when nothing is left; the clipped interval is then
-   * clamped to 8 hours and overlapping or touching intervals are unioned.
-   * A Today view therefore stays near a day, never the lifetime total. The
-   * lifetime figure is `lifetime.activeHours`.
+   * Merged active hours inside the selected range, one decimal. Each session's
+   * message timestamps are sorted; every consecutive pair at most 5 minutes
+   * apart is an active interval, clipped to `[range.from, range.to]` and
+   * unioned across sessions, so concurrent parent and subagent sessions count
+   * once and a longer gap is idle time that counts nothing. A Today view
+   * therefore covers at most today. The lifetime figure is
+   * `lifetime.activeHours`.
    */
   activeHours: number;
-  /**
-   * Conservative variant of `activeHours` over the same clipped intervals: the
-   * 8-hour-capped intervals are unioned, then every merged block is clamped to
-   * 8 hours. Present only when it differs.
-   */
-  activeHoursCapped?: number;
-  /** Raw, uncapped durations of the range-clipped intervals, per session. */
+  /** Per-session message spans, clipped to the range; zero spans are ignored. */
   sessionMs: SessionDurationStats;
 };
 
@@ -220,9 +215,9 @@ export type LifetimeStats = {
   firstDay: string;
   /** Last active local day, `YYYY-MM-DD`; today when nothing is active. */
   lastDay: string;
-  /** Lifetime merged, idle-capped hours: same formula as `totals.activeHours`, never clipped by the range. */
+  /** Lifetime merged active hours: same formula as `totals.activeHours`, never clipped by the range. */
   activeHours: number;
-  /** Lifetime raw session durations: same fields as `totals.sessionMs`, never clipped by the range. */
+  /** Lifetime per-session message spans: same fields as `totals.sessionMs`, never clipped by the range. */
   sessionMs: SessionDurationStats;
 };
 

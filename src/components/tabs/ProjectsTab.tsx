@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { formatAgo, formatDay, formatNumber, formatPercent } from '@/lib/format';
 import { formatLocal } from '@/lib/time';
 import type { StatsResponse } from '@/lib/types';
+import { ProjectDrawer } from '@/components/ProjectDrawer';
 import { EmptyRow, formatCost, formatTokensShort } from '@/components/tables/DataTable';
 import styles from './ProjectsTab.module.css';
 
@@ -15,6 +17,8 @@ type ProjectsTabProps = {
 };
 
 export function ProjectsTab({ data, activeProject, onSelectProject }: ProjectsTabProps) {
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+
   // `generatedAt` keeps relative labels identical between server and client.
   const generatedAt = Date.parse(data.generatedAt);
   const clock = Number.isNaN(generatedAt) ? Date.now() : generatedAt;
@@ -42,10 +46,10 @@ export function ProjectsTab({ data, activeProject, onSelectProject }: ProjectsTa
   const detailSessions = hasActivity ? selected?.sessions ?? data.totals.sessions : 0;
   const detailMessages = hasActivity ? selected?.messages ?? data.totals.messages : 0;
   const dailyMax = daily.reduce((max, point) => Math.max(max, point.tokens), 0);
-
-  const selectProject = (slug: string): void => {
-    onSelectProject(slug === activeProject ? 'all' : slug);
-  };
+  const drawerProject =
+    selectedSlug === null
+      ? null
+      : data.projects.find((project) => project.slug === selectedSlug) ?? null;
 
   return (
     <section className={styles.tab} aria-label="Project token usage">
@@ -233,17 +237,24 @@ export function ProjectsTab({ data, activeProject, onSelectProject }: ProjectsTa
                 <tr
                   key={project.slug}
                   className={rowClass}
-                  onClick={() => selectProject(project.slug)}
+                  tabIndex={0}
+                  aria-haspopup="dialog"
+                  onClick={() => setSelectedSlug(project.slug)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    setSelectedSlug(project.slug);
+                  }}
                 >
                   <td className={styles.rank}>{isRoot ? '—' : index + 1}</td>
                   <td className={styles.projectCell}>
                     <button
                       type="button"
                       className={styles.projectButton}
-                      aria-pressed={isActive}
                       onClick={(event) => {
                         event.stopPropagation();
-                        selectProject(project.slug);
+                        setSelectedSlug(project.slug);
                       }}
                     >
                       <span className={styles.projectName}>{project.name}</span>
@@ -278,6 +289,21 @@ export function ProjectsTab({ data, activeProject, onSelectProject }: ProjectsTa
           )}
         </tbody>
       </table>
+
+      {drawerProject ? (
+        <ProjectDrawer
+          key={drawerProject.slug}
+          project={{ slug: drawerProject.slug, name: drawerProject.name }}
+          card={data.card}
+          from={data.range.from}
+          to={data.range.to}
+          onFilter={() => {
+            onSelectProject(drawerProject.slug);
+            setSelectedSlug(null);
+          }}
+          onClose={() => setSelectedSlug(null)}
+        />
+      ) : null}
     </section>
   );
 }

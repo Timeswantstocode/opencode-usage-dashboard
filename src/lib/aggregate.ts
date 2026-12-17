@@ -1,3 +1,5 @@
+import { messageActivity, unionMs } from './activeTime';
+import type { MessageActivity } from './activeTime';
 import { resolveRate } from './pricing';
 import type { RateCard } from './pricing';
 import { buildCalendar, buildDaily, buildHourly, buildModels, buildProjects, buildProviders, buildSessions } from './rollup';
@@ -38,14 +40,6 @@ export type SessionMeta = {
   agent: string | null;
   model: string | null;
   parentId: string | null;
-};
-
-/** One `sess` row, reduced to the wall-clock interval time stats need. */
-export type SessionInterval = {
-  /** `sess.created`, epoch ms. */
-  created: number;
-  /** `sess.updated`, epoch ms. */
-  updated: number;
 };
 
 export type DayAgg = {
@@ -121,8 +115,6 @@ export type AggregateInput = {
   now: number;
   projectNames: Record<string, string>;
   sessionMeta: Map<string, SessionMeta>;
-  /** Every session in scope, unfiltered by range: feeds both time-stat scopes. */
-  sessionIntervals: SessionInterval[];
   /**
    * Denominator for `projects[].share`: tokens of every project in scope.
    * With a project filter this is the unfiltered range total, which is larger
@@ -195,45 +187,42 @@ function longestRun(days: number[]): { length: number; end: number | null } {
 }
 
 const HOUR_MS = 3_600_000;
-/** A session left open for days is not days of work: no interval counts for more than 8 hours. */
+/** A session span of days is not days of work: `longestCapped` counts at most 8 hours. */
 const IDLE_CAP_MS = 8 * HOUR_MS;
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
-type TimeStats = Pick<StatsTotals, 'activeHours' | 'activeHoursCapped' | 'sessionMs'>;
+type TimeStats = Pick<StatsTotals, 'activeHours' | 'sessionMs'>;
 
 /**
  * Time stats for one scope.
  *
- * With a `clip` window, every `[created, updated]` interval is trimmed to it
- * first and dropped when nothing remains, so a Today view cannot report
- * lifetime time. The trimmed interval is then clamped to 8 hours and
- * overlapping or touching intervals are unioned, so sessions running side by
- * side (a parent and its subagents) count once. `sessionMs` keeps the raw
- * individual durations of those trimmed intervals, because they describe one
- * conversation. `activeHoursCapped` re-clamps each merged block, a floor for a
- * chain of sessions that never pauses; it is omitted when it would repeat
- * `activeHours`.
+ * Active hours union every message-gap interval (see `activeTime.ts`), trimmed
+ * to the clip window first so a Today view cannot report lifetime time;
+ * sessions running side by side (a parent and its subagents) overlap and count
+ * once. `sessionMs` keeps each session's own message span (`max(ts) - min(ts)`),
+ * also trimmed to the window, because it describes one conversation;
+ * `longestCapped` clamps the longest span to 8 hours so a session left open
+ * overnight does not set the record.
  */
-function timeStats(intervals: SessionInterval[], clip?: { start: number; end: number }): TimeStats {
+function timeStats(activity: MessageActivity, clip?: { start: number; end: number }): TimeStats {
   const durations: number[] = [];
-  const blocks: Array<{ start: number; end: number }> = [];
   let longest = 0;
   let longestCapped = 0;
 
-  for (const interval of intervals) {
-    const start = clip ? Math.max(interval.created, clip.start) : interval.created;
-    const end = clip ? Math.min(interval.updated, clip.end) : interval.updated;
-    const raw = end - start;
-    if (!(raw > 0)) continue; // updated at or before created: no work to count
-    const capped = Math.min(raw, IDLE_CAP_MS);
-    durations.push(raw);
-    if (raw > longest) longest = raw;
+  for (const span of activity.spans) {
+    const start = clip ? Math.max(span.start, clip.start) : span.start;
+    const end = clip ? Math.min(span.end, clip.end) : span.end;
+    const duration = end - start;
+    if (!(duration > 0)) continue; // a single-message session has no span to count
+    const capped = Math.min(duration, IDLE_CAP_MS);
+    durations.push(duration);
+    if (duration > longest) longest = duration;
     if (capped > longestCapped) longestCapped = capped;
-    blocks.push({ start, end: start + capped });
   }
 
+  const activeHours = round1(unionMs(activity.intervals, clip) / HOUR_MS);
   if (durations.length === 0) {
-    return { activeHours: 0, sessionMs: { avg: 0, median: 0, p95: 0, longest: 0, longestCapped: 0 } };
+    return { activeHours, sessionMs: { avg: 0, median: 0, p95: 0, longest: 0, longestCapped: 0 } };
   }
 
   durations.sort((a, b) => a - b);
@@ -242,34 +231,8 @@ function timeStats(intervals: SessionInterval[], clip?: { start: number; end: nu
   const median =
     count % 2 === 1 ? durations[middle] : (durations[middle - 1] + durations[middle]) / 2;
 
-  blocks.sort((a, b) => a.start - b.start);
-  let mergedMs = 0;
-  let blockCappedMs = 0;
-  let start = blocks[0].start;
-  let end = blocks[0].end;
-  const flush = (): void => {
-    const span = end - start;
-    mergedMs += span;
-    blockCappedMs += Math.min(span, IDLE_CAP_MS);
-  };
-  for (let index = 1; index < blocks.length; index += 1) {
-    const next = blocks[index];
-    if (next.start <= end) {
-      if (next.end > end) end = next.end;
-      continue;
-    }
-    flush();
-    start = next.start;
-    end = next.end;
-  }
-  flush();
-
-  const activeHours = round1(mergedMs / HOUR_MS);
-  const activeHoursCapped = round1(blockCappedMs / HOUR_MS);
   return {
     activeHours,
-    // Only when the stricter clamp actually changes the headline number.
-    ...(activeHoursCapped !== activeHours ? { activeHoursCapped } : {}),
     sessionMs: {
       avg: Math.round(durations.reduce((sum, value) => sum + value, 0) / count),
       median: Math.round(median),
@@ -295,7 +258,6 @@ export function aggregate(input: AggregateInput): Aggregate {
     now,
     projectNames,
     sessionMeta,
-    sessionIntervals,
     projectShareBase,
   } = input;
 
@@ -328,6 +290,9 @@ export function aggregate(input: AggregateInput): Aggregate {
   const providerAgg = new Map<string, ProviderAgg>();
   const sessionAgg = new Map<string, SessionAgg>();
   const allSessions = new Set<string>();
+  // In-scope message timestamps per session, for the time stats: active
+  // intervals come from gaps inside a session, so the rows must stay grouped.
+  const sessionTimestamps = new Map<string, number[]>();
   // Lifetime counts the day buckets cannot answer. Filled in the same scan,
   // below the provider filter, so `range` never touches them.
   const lifetimeSessions = new Set<string>();
@@ -396,6 +361,9 @@ export function aggregate(input: AggregateInput): Aggregate {
 
     lifetimeMessages += 1;
     lifetimeSessions.add(row.session_id);
+    const timestamps = sessionTimestamps.get(row.session_id);
+    if (timestamps) timestamps.push(row.ts);
+    else sessionTimestamps.set(row.session_id, [row.ts]);
 
     const hourKey = localDow(row.ts) * 24 + localHour(row.ts);
     if (historyHourAgg) {
@@ -530,10 +498,14 @@ export function aggregate(input: AggregateInput): Aggregate {
   const lifetimeDays = [...streakDays].sort((a, b) => a - b);
   const lifetimeRun = longestRun(lifetimeDays);
   const lifetimeCacheBase = lifetimeInput + lifetimeCacheRead + lifetimeCacheWrite;
-  // Time stats share the `sess` scan above. `range=all` reuses the lifetime
-  // pass, which also guarantees the two time figures agree exactly.
-  const lifetimeTime = timeStats(sessionIntervals);
-  const rangeTime = rangeAll ? lifetimeTime : timeStats(sessionIntervals, { start: rangeStart, end: now });
+  // Time stats read the in-scope message timestamps from the scan above, not
+  // the `sess` stamps: `rows` reaches back to the oldest message day, so a gap
+  // crossing `rangeStart` still has its predecessor to form the interval. The
+  // range clip happens here; `range=all` reuses the lifetime pass so the two
+  // time figures agree exactly.
+  const activity = messageActivity(sessionTimestamps.values());
+  const lifetimeTime = timeStats(activity);
+  const rangeTime = rangeAll ? lifetimeTime : timeStats(activity, { start: rangeStart, end: now });
   const lifetime: LifetimeStats = {
     tokens: tokensOf({
       input: lifetimeInput,
