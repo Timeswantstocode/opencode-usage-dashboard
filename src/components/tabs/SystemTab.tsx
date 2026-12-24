@@ -111,8 +111,8 @@ const TONE_CLASS: Record<Tone, string> = {
 };
 
 const TEMP_SOURCE_LABEL: Record<NonNullable<SystemSnapshot['cpu']['tempSource']>, string> = {
-  lhm: 'LibreHardwareMonitor / OHM WMI',
-  acpi: 'ACPI thermal zone',
+  lhm: 'CPU package/core · LibreHardwareMonitor',
+  acpi: 'ACPI thermal zone · approximate',
   hwmon: 'hwmon sensor',
   sysfs: 'sysfs thermal zone',
 };
@@ -575,18 +575,41 @@ export function SystemTab() {
     },
   ];
 
-  const tempNote =
-    cpu?.tempSource === 'acpi'
-      ? 'CPU temperature is the ACPI thermal zone sensor, available without admin — a coarse board reading, not per-core package temperature.'
-      : cpu?.tempSource === 'lhm'
-        ? 'CPU temperature comes from a LibreHardwareMonitor or OpenHardwareMonitor WMI sensor.'
-        : cpu?.tempSource === 'hwmon'
-          ? 'CPU temperature comes from a Linux hwmon sensor.'
-          : cpu?.tempSource === 'sysfs'
-            ? 'CPU temperature is the hottest Linux thermal zone from /sys/class/thermal.'
-            : data
-              ? 'No CPU thermal sensor is available on this host.'
-              : null;
+  const adminHint =
+    'Run enable-cpu-temp.cmd (or start.cmd admin) in a terminal and approve the UAC prompt to enable accurate CPU package temps.';
+  let tempNote: { text: string; notice: boolean } | null = null;
+  if (data) {
+    const source = cpu?.tempSource ?? null;
+    if (source === 'lhm') {
+      tempNote = {
+        text: 'CPU temperature is the real CPU package (or hottest core) sensor via LibreHardwareMonitor.',
+        notice: false,
+      };
+    } else if (source === 'acpi') {
+      tempNote = {
+        text: `CPU temperature is the coarse ACPI thermal-zone reading, not the real CPU package temperature. ${adminHint}`,
+        notice: true,
+      };
+    } else if (source === 'hwmon') {
+      tempNote = {
+        text: 'CPU temperature comes from the Linux hwmon sensor.',
+        notice: false,
+      };
+    } else if (source === 'sysfs') {
+      tempNote = {
+        text: 'CPU temperature is the hottest Linux thermal zone from /sys/class/thermal.',
+        notice: false,
+      };
+    } else {
+      tempNote = {
+        text:
+          system?.platform === 'win32'
+            ? `No CPU thermal sensor available on this host. ${adminHint}`
+            : 'No CPU thermal sensor available on this host.',
+        notice: system?.platform === 'win32',
+      };
+    }
+  }
 
   const deviceItems: { label: string; value: string; wide?: boolean }[] = [
     { label: 'CPU model', value: cpu?.model ?? '—', wide: true },
@@ -673,7 +696,9 @@ export function SystemTab() {
         />
       </div>
 
-      {tempNote ? <p className={s.footnote}>{tempNote}</p> : null}
+      {tempNote ? (
+        <p className={tempNote.notice ? s.tempNotice : s.footnote}>{tempNote.text}</p>
+      ) : null}
 
       <section className={s.panel} aria-label="Device information">
         <header className={s.head}>

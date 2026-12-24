@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
+import path from 'node:path';
 
 /** Where a CPU temperature reading came from. */
 export type CpuTempSource = 'lhm' | 'acpi' | 'hwmon' | 'sysfs';
@@ -62,6 +63,8 @@ const WINDOWS_PROBE_TIMEOUT_MS = 12000;
 const WINDOWS_PROBE_TTL_MS = 3000;
 /** PowerShell startup dwarfs the other probes; thermals change slowly. */
 const THERMAL_TTL_MS = 4000;
+/** The elevated helper rewrites `.data/cpu-temp.json` about once a second. */
+const HELPER_CPU_TEMP_FRESH_MS = 6000;
 /** Adapter names and OS facts rarely change; retry failures sooner. */
 const STATIC_TTL_MS = 10 * 60_000;
 const STATIC_RETRY_MS = 60_000;
@@ -875,6 +878,46 @@ async function sampleGpu(): Promise<GpuStats | null> {
 
 type ThermalReading = { tempC: number | null; tempSource: CpuTempSource | null; gpuTempC: number | null };
 
+/**
+ * Real CPU package temperature written atomically by the elevated helper to
+ * `.data/cpu-temp.json`. Returns null when the file is missing, malformed,
+ * out of range or stale, so callers fall back to the OS probes.
+ */
+async function readHelperCpuTemp(): Promise<number | null> {
+  const file = path.join(process.cwd(), '.data', 'cpu-temp.json');
+  const text = await readText(file);
+  if (text === null) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== 'object' || parsed === null) return null;
+  const record = parsed as Record<string, unknown>;
+  const validTemp = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 150;
+  // CPUs that only expose core sensors have no package reading; use the hottest core then.
+  const tempC = validTemp(record.packageC)
+    ? record.packageC
+    : validTemp(record.maxCoreC)
+      ? record.maxCoreC
+      : null;
+  if (tempC === null) return null;
+  const updatedAt = typeof record.updatedAt === 'string' ? Date.parse(record.updatedAt) : Number.NaN;
+  if (Number.isFinite(updatedAt)) {
+    if (Math.abs(Date.now() - updatedAt) > HELPER_CPU_TEMP_FRESH_MS) return null;
+  } else {
+    try {
+      const info = await stat(file);
+      if (Date.now() - info.mtimeMs > HELPER_CPU_TEMP_FRESH_MS) return null;
+    } catch {
+      return null;
+    }
+  }
+  return round1(tempC);
+}
+
 async function readThermal(): Promise<ThermalReading> {
   if (process.platform === 'win32') {
     const probe = await getWindowsProbe();
@@ -907,18 +950,26 @@ function refreshThermal(): Promise<ThermalReading> {
 }
 
 function getThermal(): Promise<ThermalReading> {
-  if (thermalCache !== null && Date.now() - thermalCache.at < THERMAL_TTL_MS) {
-    return Promise.resolve(thermalCache.value);
-  }
-  if (thermalCache !== null) {
-    // Stale-while-revalidate: a snapshot returns the last reading immediately
-    // and refreshes the sensor probe in the background, so a slow PowerShell
-    // round (or Windows GPU counters) never blocks fresh CPU/GPU/RAM samples.
-    void refreshThermal();
-    return Promise.resolve(thermalCache.value);
-  }
-  // The very first snapshot waits for a reading so the tab starts with a temp.
-  return refreshThermal();
+  // A fresh helper reading wins over both caches: it is the real CPU package
+  // sensor and needs no PowerShell/WMI round. It is deliberately not stored in
+  // thermalCache, so the OS fallback chain stays intact once the helper stops.
+  return readHelperCpuTemp().then((helperTemp) => {
+    if (helperTemp !== null) {
+      return { tempC: helperTemp, tempSource: 'lhm' as const, gpuTempC: null };
+    }
+    if (thermalCache !== null && Date.now() - thermalCache.at < THERMAL_TTL_MS) {
+      return thermalCache.value;
+    }
+    if (thermalCache !== null) {
+      // Stale-while-revalidate: a snapshot returns the last reading immediately
+      // and refreshes the sensor probe in the background, so a slow PowerShell
+      // round (or Windows GPU counters) never blocks fresh CPU/GPU/RAM samples.
+      void refreshThermal();
+      return thermalCache.value;
+    }
+    // The very first snapshot waits for a reading so the tab starts with a temp.
+    return refreshThermal();
+  });
 }
 
 // --- snapshot + cache ------------------------------------------------------

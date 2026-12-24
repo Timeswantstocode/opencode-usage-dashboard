@@ -13,12 +13,27 @@ a single-user tool: no account, no upload, no telemetry.
 - `.data/usage.db`, a sidecar SQLite cache derived from that database. It
   holds token counts and session metadata (project, model, timestamps, cost)
   so pages load without touching the source database on every request.
+- `.data/cpu-temp.json`, plus `.data/lhm/`, `.data/cpu-temp-helper.log`, and
+  `.data/cpu-temp-helper.pid`, when accurate CPU temperature is enabled on
+  Windows: the downloaded LibreHardwareMonitor and PawnIO installer, the
+  elevated helper's log, and its PID file.
+
+## Network
+
+The app makes no outbound request — no telemetry, analytics, fonts, or CDN.
+The only exception is the optional, user-initiated accurate CPU temperature
+setup (`enable-cpu-temp.cmd` or `start.cmd admin`): it downloads
+LibreHardwareMonitor v0.9.6 and the official signed PawnIO 2.2.0 driver
+installer once from GitHub releases, verifies the installer's Authenticode
+signature and SHA-256 hash, and installs the PawnIO driver locally. Admin
+elevation is used only for that driver install and the CPU sensor (MSR)
+reading; the dashboard server itself stays unprivileged.
 
 ## What stays local and is ignored by git
 
 - `.env*` (except `.env.example`)
 - `pricing.local.json` — local price overrides for the user's own models
-- `.data/` — the usage cache
+- `.data/` — the usage cache, CPU temperature helper files and downloads
 - `.shots/` — local screenshots
 - `*.log`, `dev.log`, `logs/`
 - `*.tsbuildinfo` — build information

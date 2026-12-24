@@ -47,10 +47,11 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 html, body { margin: 0; padding: 0; width: 100%; }
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
@@ -68,7 +69,7 @@ code, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
 /* App chrome ------------------------------------------------------------- */
 
-.app { min-height: 100vh; }
+.app { min-height: 100vh; min-height: 100dvh; }
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
@@ -484,7 +485,7 @@ code, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 }
 
 @media (max-width: 640px) {
-  .sidebar { gap: 8px; padding: 8px 16px; }
+  .sidebar { gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px; }
   .made-by { display: none; }
   .sidebar-foot { gap: 0; }
   .theme-switch { padding: 3px; }
@@ -508,7 +509,7 @@ code, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .filter-chip { min-height: 40px; max-width: 100%; padding: 8px 12px; overflow-wrap: anywhere; font-size: 12px; text-align: left; }
   .filter-row { min-width: 0; }
 
-  .content { gap: 16px; padding: 12px 16px 24px; }
+  .content { gap: 16px; padding: 12px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
   .shell { gap: 16px; padding: 12px 16px 24px; }
   .grid, .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
 

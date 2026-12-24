@@ -285,6 +285,21 @@
   line-height: 1.5;
 }
 
+.tempNotice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 /* Device info ------------------------------------------------------------- */
 
 .info {

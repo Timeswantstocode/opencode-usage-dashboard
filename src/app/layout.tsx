@@ -1,11 +1,18 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { TooltipLayer } from '@/components/ui/TooltipLayer';
+import { ViewportKeeper } from '@/components/ViewportKeeper';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'opencode. — Usage Dashboard',
   description: 'Local usage, token and cost dashboard for OpenCode sessions.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 
 /**
@@ -20,7 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}<TooltipLayer /></body>
+      <body>{children}<ViewportKeeper /><TooltipLayer /></body>
     </html>
   );
 }

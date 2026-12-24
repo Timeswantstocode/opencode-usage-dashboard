@@ -11,6 +11,7 @@ echo
 NETWORK=0
 if [ "$#" -gt 1 ]; then
   echo "Usage: ./start.sh [network | --network]"
+  echo "  admin        Windows only: run enable-cpu-temp.cmd or start.cmd admin (see README)."
   exit 1
 fi
 case "${1:-}" in
@@ -20,6 +21,7 @@ case "${1:-}" in
     echo "Usage: ./start.sh [network | --network]"
     echo "  No argument  Start on localhost only (default)."
     echo "  network      Also accept connections from your phone on the same Wi-Fi."
+    echo "  admin        Windows only: run enable-cpu-temp.cmd or start.cmd admin (see README)."
     exit 1
     ;;
 esac
