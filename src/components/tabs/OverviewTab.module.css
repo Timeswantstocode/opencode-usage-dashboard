@@ -46,4 +46,12 @@
   .root {
     gap: 16px;
   }
+
+  .when {
+    gap: 12px;
+  }
+
+  .note {
+    font-size: 12px;
+  }
 }

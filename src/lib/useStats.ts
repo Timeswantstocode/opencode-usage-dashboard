@@ -14,6 +14,8 @@ export type StatsParams = {
   project: string;
   /** Lowercase provider id, or `all`. */
   provider: string;
+  /** Set false for pages (System) that must not touch `/api/stats`. */
+  enabled?: boolean;
 };
 
 export type StatsStatus = 'loading' | 'ready' | 'error';
@@ -31,23 +33,32 @@ const POLL_MS = 2000;
 const BACKOFF_MS = [2000, 4000, 8000, 10000] as const;
 
 /**
- * Live stats hook: fetches immediately, then every 2s while the page is
- * visible. Requests are serialized with an AbortController plus a sequence
- * number so a slow response can never overwrite a newer one. Errors keep the
- * last good payload and retry with capped exponential backoff.
+ * Live stats hook: fetches immediately, then polls while the page is visible.
+ * Polls are serialized: a tick never aborts an in-flight request and is skipped
+ * until it settles, so a response slower than the poll interval still lands.
+ * Requests abort only on a filter change, unmount, or `enabled` turning off.
+ * Errors keep the last good payload and retry with capped exponential backoff.
  */
-export function useStats({ range, from, to, card, project, provider }: StatsParams): UseStatsResult {
+export function useStats({
+  range,
+  from,
+  to,
+  card,
+  project,
+  provider,
+  enabled = true,
+}: StatsParams): UseStatsResult {
   const [data, setData] = useState<StatsResponse | null>(null);
   const [status, setStatus] = useState<StatsStatus>('loading');
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const refreshRef = useRef<(() => void) | null>(null);
 
-  const mountedRef = useRef(true);
-  const seqRef = useRef(0);
-  const controllerRef = useRef<AbortController | null>(null);
-  const failuresRef = useRef(0);
-  const retryAfterRef = useRef(0);
+  useEffect(() => {
+    if (!enabled) {
+      refreshRef.current = null;
+      return;
+    }
 
-  const load = useCallback(async (): Promise<void> => {
     // A paired from/to is a custom window and wins over the preset range.
     const bounds =
       from && to
@@ -55,93 +66,117 @@ export function useStats({ range, from, to, card, project, provider }: StatsPara
         : `range=${encodeURIComponent(range)}`;
     const query = `${bounds}&card=${encodeURIComponent(card)}&project=${encodeURIComponent(project)}&provider=${encodeURIComponent(provider)}`;
 
-    const seq = seqRef.current + 1;
-    seqRef.current = seq;
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let controller: AbortController | null = null;
+    let seq = 0;
+    let inFlight = false;
+    let failures = 0;
+    let retryAfter = 0;
+    let refreshQueued = false;
 
-    try {
-      const response = await fetch(`/api/stats?${query}`, {
-        cache: 'no-store',
-        signal: controller.signal,
-        headers: { accept: 'application/json' },
-      });
-      if (!response.ok) throw new Error(`stats request failed: ${response.status}`);
-      const next = (await response.json()) as StatsResponse;
-      if (!mountedRef.current || seq !== seqRef.current) return;
-
-      failuresRef.current = 0;
-      retryAfterRef.current = 0;
-      setData(next);
-      setStatus('ready');
-      setUpdatedAt(Date.now());
-    } catch {
-      if (controller.signal.aborted || seq !== seqRef.current || !mountedRef.current) return;
-
-      const wait = BACKOFF_MS[Math.min(failuresRef.current, BACKOFF_MS.length - 1)];
-      failuresRef.current += 1;
-      retryAfterRef.current = Date.now() + wait;
-      setStatus('error');
+    function clearTimer(): void {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
     }
-  }, [range, from, to, card, project, provider]);
 
-  // Fetch on mount and immediately on any filter change.
-  useEffect(() => {
-    mountedRef.current = true;
-    failuresRef.current = 0;
-    retryAfterRef.current = 0;
-    void load();
-    return () => {
-      mountedRef.current = false;
-      seqRef.current += 1;
-      controllerRef.current?.abort();
-    };
-  }, [load]);
+    function schedule(delay: number): void {
+      clearTimer();
+      if (disposed || document.hidden) return;
+      timer = setTimeout(() => {
+        timer = null;
+        void load();
+      }, Math.max(0, delay));
+    }
 
-  // Poll every 2s, pause while the tab is hidden, and respect the backoff
-  // deadline after failures.
-  useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | null = null;
+    async function load(): Promise<void> {
+      if (disposed || inFlight) return;
+      inFlight = true;
+      clearTimer();
+      const requestSeq = ++seq;
+      const current = new AbortController();
+      controller = current;
 
-    const tick = (): void => {
-      if (document.hidden || Date.now() < retryAfterRef.current) return;
-      void load();
-    };
+      let failed = false;
+      try {
+        const response = await fetch(`/api/stats?${query}`, {
+          cache: 'no-store',
+          signal: current.signal,
+          headers: { accept: 'application/json' },
+        });
+        if (!response.ok) throw new Error(`stats request failed: ${response.status}`);
+        const next = (await response.json()) as StatsResponse;
+        if (disposed || requestSeq !== seq) return;
 
-    const start = (): void => {
-      if (timer !== null) return;
-      timer = setInterval(tick, POLL_MS);
-    };
+        failures = 0;
+        retryAfter = 0;
+        setData(next);
+        setStatus('ready');
+        setUpdatedAt(Date.now());
+      } catch {
+        if (disposed || current.signal.aborted || requestSeq !== seq) return;
 
-    const stop = (): void => {
-      if (timer === null) return;
-      clearInterval(timer);
-      timer = null;
-    };
+        failed = true;
+        const wait = BACKOFF_MS[Math.min(failures, BACKOFF_MS.length - 1)];
+        failures += 1;
+        retryAfter = Date.now() + wait;
+        setStatus('error');
+      } finally {
+        if (controller === current) controller = null;
+        inFlight = false;
+        if (!disposed) {
+          if (refreshQueued) {
+            refreshQueued = false;
+            void load();
+          } else if (failed) {
+            schedule(retryAfter - Date.now());
+          } else {
+            schedule(POLL_MS);
+          }
+        }
+      }
+    }
 
-    const onVisibility = (): void => {
-      if (document.hidden) {
-        stop();
+    function trigger(): void {
+      failures = 0;
+      retryAfter = 0;
+      if (inFlight) {
+        refreshQueued = true;
         return;
       }
-      start();
-      tick();
-    };
+      clearTimer();
+      void load();
+    }
 
-    if (!document.hidden) start();
+    function onVisibility(): void {
+      if (document.hidden) {
+        clearTimer();
+        return;
+      }
+      if (inFlight) return;
+      if (Date.now() < retryAfter) schedule(retryAfter - Date.now());
+      else void load();
+    }
+
+    refreshRef.current = trigger;
     document.addEventListener('visibilitychange', onVisibility);
+    // Fetch on mount and immediately on any filter change, even if hidden.
+    void load();
+
     return () => {
-      stop();
+      disposed = true;
+      clearTimer();
       document.removeEventListener('visibilitychange', onVisibility);
+      controller?.abort();
+      if (refreshRef.current === trigger) refreshRef.current = null;
     };
-  }, [load]);
+  }, [enabled, range, from, to, card, project, provider]);
 
   const refresh = useCallback((): void => {
-    failuresRef.current = 0;
-    retryAfterRef.current = 0;
-    void load();
-  }, [load]);
+    refreshRef.current?.();
+  }, []);
 
   return { data, status, updatedAt, refresh };
 }

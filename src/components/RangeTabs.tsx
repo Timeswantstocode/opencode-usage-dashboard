@@ -145,7 +145,7 @@ export function RangeTabs({
         onClick={openPicker}
       >
         <CalendarIcon />
-        {customActive ? customLabel : 'Custom'}
+        <span className="range-tab-label">{customActive ? customLabel : 'Custom'}</span>
       </button>
 
       {open ? (

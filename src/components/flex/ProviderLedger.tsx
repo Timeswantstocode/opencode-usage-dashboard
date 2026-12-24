@@ -47,15 +47,16 @@ function Ledger({ providers, costByCard }: { providers: ProviderStat[]; costByCa
               const spend = spendShare(row.estimated, estimated);
               return (
                 <tr key={row.provider} className={s.row}>
-                  <td className={`${s.td} ${s.provider}`}>{row.provider}</td>
-                  <td className={`${s.td} ${s.num}`}>{formatNumber(finite(row.models))}</td>
+                  <td className={`${s.td} ${s.provider}`} data-label="Provider">{row.provider}</td>
+                  <td className={`${s.td} ${s.num}`} data-label="Models">{formatNumber(finite(row.models))}</td>
                   <td
                     className={`${s.td} ${s.num}`}
+                    data-label="Tokens"
                     data-tip={`${formatNumber(finite(row.tokens.total))} tokens`}
                   >
                     {formatTokens(finite(row.tokens.total))}
                   </td>
-                  <td className={`${s.td} ${s.shareCell}`}>
+                  <td className={`${s.td} ${s.shareCell}`} data-label="Share">
                     <span className={s.shareWrap}>
                       <span className={s.bar} aria-hidden="true">
                         <span className={s.barFill} style={{ width: `${value * 100}%` }} />
@@ -63,9 +64,9 @@ function Ledger({ providers, costByCard }: { providers: ProviderStat[]; costByCa
                       <span className={s.shareNum}>{formatPercent(value, 1)}</span>
                     </span>
                   </td>
-                  <td className={`${s.td} ${s.num}`}>{formatUsd(finite(row.estimated))}</td>
-                  <td className={`${s.td} ${s.num}`}>{formatUsd(finite(row.metered))}</td>
-                  <td className={`${s.td} ${s.num} ${s.spendShare}`}>
+                  <td className={`${s.td} ${s.num}`} data-label="Estimated">{formatUsd(finite(row.estimated))}</td>
+                  <td className={`${s.td} ${s.num}`} data-label="Computed">{formatUsd(finite(row.metered))}</td>
+                  <td className={`${s.td} ${s.num} ${s.spendShare}`} data-label="Share of spend">
                     {spend === null ? '—' : formatPercent(spend, 1)}
                   </td>
                 </tr>
@@ -74,13 +75,13 @@ function Ledger({ providers, costByCard }: { providers: ProviderStat[]; costByCa
           </tbody>
           <tfoot>
             <tr className={s.total}>
-              <td className={`${s.td} ${s.totalLabel}`}>Total</td>
-              <td className={`${s.td} ${s.num}`}>{formatNumber(models)}</td>
-              <td className={`${s.td} ${s.num}`}>{formatTokens(tokens)}</td>
-              <td className={`${s.td} ${s.num}`}>{formatPercent(share, 1)}</td>
-              <td className={`${s.td} ${s.num}`}>{formatUsd(estimated)}</td>
-              <td className={`${s.td} ${s.num}`}>{formatUsd(metered)}</td>
-              <td className={`${s.td} ${s.num} ${s.spendShare}`}>
+              <td className={`${s.td} ${s.totalLabel}`} data-label="Total">Total</td>
+              <td className={`${s.td} ${s.num}`} data-label="Models">{formatNumber(models)}</td>
+              <td className={`${s.td} ${s.num}`} data-label="Tokens">{formatTokens(tokens)}</td>
+              <td className={`${s.td} ${s.num}`} data-label="Share">{formatPercent(share, 1)}</td>
+              <td className={`${s.td} ${s.num}`} data-label="Estimated">{formatUsd(estimated)}</td>
+              <td className={`${s.td} ${s.num}`} data-label="Computed">{formatUsd(metered)}</td>
+              <td className={`${s.td} ${s.num} ${s.spendShare}`} data-label="Share of spend">
                 {totalShare === null ? '—' : formatPercent(totalShare, 1)}
               </td>
             </tr>

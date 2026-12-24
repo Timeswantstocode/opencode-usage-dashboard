@@ -20,21 +20,7 @@ export function FullLedger({ rows }: { rows: LedgerRow[] }) {
               <dt className={s.label}>{row.label}</dt>
               <dd className={s.value}>
                 {row.value}
-                {row.note ? (
-                  <span
-                    style={{
-                      display: 'block',
-                      marginTop: 2,
-                      fontSize: 9,
-                      letterSpacing: '0.08em',
-                      textTransform: 'uppercase',
-                      color: 'var(--muted)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {row.note}
-                  </span>
-                ) : null}
+                {row.note ? <span className={s.rowNote}>{row.note}</span> : null}
               </dd>
               <dd className={s.deltaCell}>
                 {change ? (

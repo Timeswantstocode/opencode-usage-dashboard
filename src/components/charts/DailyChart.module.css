@@ -100,12 +100,18 @@
 
 .chart {
   display: block;
+  max-width: 100%;
   cursor: crosshair;
+  touch-action: pan-y;
 }
 
 .chart:focus-visible {
   outline: 1px solid var(--ink-soft);
   outline-offset: -1px;
+}
+
+.chart:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .gridLine {
@@ -216,7 +222,29 @@
     padding: 14px 12px 12px;
   }
 
+  .summary,
+  .meta {
+    font-size: 11px;
+    letter-spacing: 0.07em;
+  }
+
+  .legend {
+    gap: 6px 12px;
+  }
+
+  .legendItem {
+    letter-spacing: 0.08em;
+  }
+
   .canvas {
-    padding: 2px 6px 8px;
+    padding: 2px 10px 8px;
+  }
+
+  .tip {
+    width: min(216px, calc(100% - 16px));
+  }
+
+  .tipRow {
+    font-size: 11px;
   }
 }

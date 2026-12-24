@@ -113,12 +113,29 @@
     padding: 14px 12px 12px;
   }
 
+  .meta,
+  .summary {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
   .body {
     padding: 12px;
   }
 
   .row {
-    grid-template-columns: 28px minmax(0, 1fr) 52px;
-    gap: 8px;
+    grid-template-columns: 32px minmax(0, 1fr) 56px;
+    gap: 10px;
+    height: auto;
+    min-height: 36px;
+  }
+
+  .day {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .value {
+    font-size: 11px;
   }
 }

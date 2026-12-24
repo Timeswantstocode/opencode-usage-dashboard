@@ -8,6 +8,20 @@ echo   OpenCode Usage Dashboard
 echo ==========================================
 echo.
 
+set "NETWORK=0"
+if "%~1"=="" goto :mode_ok
+if /i "%~1"=="network" goto :mode_network
+if /i "%~1"=="--network" goto :mode_network
+echo Usage: start.cmd [network ^| --network]
+echo   No argument  Start on localhost only (default).
+echo   network      Also accept connections from your phone on the same Wi-Fi.
+pause
+exit /b 1
+:mode_network
+set "NETWORK=1"
+set "DASHBOARD_NETWORK=1"
+:mode_ok
+
 where node >nul 2>nul
 if errorlevel 1 (
   echo Node.js was not found on PATH.
@@ -62,11 +76,23 @@ if not errorlevel 1 goto :ask_alt
 
 :serve
 echo Starting the dashboard on http://localhost:%PORT%
+if not "%NETWORK%"=="1" goto :serve_no_lan
+echo.
+echo On your phone on the same Wi-Fi, open one of these:
+set "LAN_FOUND=0"
+for /f "tokens=1,2 delims=|" %%a in ('node -e "const o=require('os');const v=/vEthernet|WSL|Docker|VirtualBox|VMware|Tailscale|Hyper-V|Loopback|Bluetooth|ZeroTier|WireGuard|^tun|^tap|Npcap/i;const a=[];for(const [n,ls] of Object.entries(o.networkInterfaces()))for(const l of ls||[])if(l.family==='IPv4'&&!l.internal&&!l.address.startsWith('169.254.'))a.push([n,l.address]);const r=a.filter(x=>!v.test(x[0]));for(const [n,ip] of (r.length?r:a))console.log(n+String.fromCharCode(124)+ip)"') do call :print_lan "%%a" "%%b"
+if "%LAN_FOUND%"=="0" echo   No LAN IPv4 address found. Check your Wi-Fi connection.
+:serve_no_lan
 echo The browser opens in a few seconds. Press Ctrl+C to stop.
 echo.
 rem Give the dev server a few seconds to bind before opening the browser.
 start "" /b cmd /c "ping -n 5 127.0.0.1 >nul & start http://localhost:%PORT%"
+if not "%NETWORK%"=="1" goto :serve_local
+call %RUN% -p %PORT% -H 0.0.0.0
+goto :serve_after
+:serve_local
 call %RUN% -p %PORT%
+:serve_after
 if not errorlevel 1 goto :done
 rem A busy port can also surface only after next dev returns; offer 4322 once.
 if "%TRIED_ALT%"=="1" goto :failed
@@ -105,3 +131,8 @@ exit /b 1
 rem Returns 0 when something is listening on 4321, 1 when the port is free.
 netstat -ano | findstr /R /C:":4321 .*LISTENING" >nul
 exit /b %errorlevel%
+
+:print_lan
+echo   Network: http://%~2:%PORT%  (%~1)
+set "LAN_FOUND=1"
+exit /b 0

@@ -299,6 +299,31 @@
   white-space: nowrap;
 }
 
+.hint {
+  display: none;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.readout {
+  display: none;
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.readoutDate {
+  color: var(--ivory);
+}
+
 @media (max-width: 1120px) {
   .panel {
     --month-row: 12px;
@@ -314,6 +339,10 @@
 }
 
 @media (max-width: 760px) {
+  .panel {
+    --month-row: 16px;
+  }
+
   .head {
     padding: 16px;
   }
@@ -322,34 +351,102 @@
     padding: 16px;
   }
 
-  /* The year has to fit a phone: hide the weekday gutter and let the 53
-     columns share the panel width instead of forcing a fixed-width frame. */
+  .meta {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .toggle {
+    gap: 10px;
+  }
+
+  .toggle button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .hint {
+    display: block;
+  }
+
+  /* The year keeps a tap-friendly cell size and scrolls sideways inside the
+     panel instead of squeezing 53 columns into a phone width. */
   .frame {
-    grid-template-columns: minmax(0, 1fr);
-    column-gap: 0;
-    width: 100%;
-    margin: 0;
+    display: block;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
   }
 
   .dayLabels {
     display: none;
   }
 
-  .months {
-    font-size: 8px;
-    letter-spacing: 0.02em;
+  .main {
+    width: max-content;
+    max-width: none;
   }
 
-  /* Every other month name would touch at phone widths. */
-  .months span:nth-child(even) {
-    visibility: hidden;
+  .months {
+    grid-template-columns: repeat(53, 24px);
+    gap: 2px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
   }
 
   .grid {
-    gap: 1px;
+    grid-template-columns: repeat(53, 24px);
+    gap: 2px;
   }
 
   .week {
-    gap: 1px;
+    gap: 2px;
+  }
+
+  .cell:hover .tip,
+  .cell:focus-visible .tip {
+    display: none;
+  }
+
+  .selected {
+    z-index: 4;
+    outline: 1px solid var(--ivory);
+    outline-offset: 1px;
+  }
+
+  .legend {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    font-size: 11px;
+  }
+
+  .legendCell {
+    width: 12px;
+    height: 12px;
+  }
+
+  .readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+
+  .summary {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 420px) {
+  .head {
+    padding: 14px 12px 12px;
+  }
+
+  .body {
+    padding: 12px;
   }
 }

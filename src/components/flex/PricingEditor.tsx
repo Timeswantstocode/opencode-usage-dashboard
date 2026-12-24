@@ -309,16 +309,17 @@ export function PricingEditor({ pricing }: { pricing?: PricingInfo }) {
                       const valid = parseRate(draft) !== null;
                       return (
                         <tr key={`${row.provider}/${row.model}`} className={s.row}>
-                          <td className={`${s.td} ${s.provider}`}>{row.provider}</td>
-                          <td className={`${s.td} ${s.modelCell}`}>{row.model}</td>
+                          <td className={`${s.td} ${s.provider}`} data-label="Provider">{row.provider}</td>
+                          <td className={`${s.td} ${s.modelCell}`} data-label="Model">{row.model}</td>
                           <td
                             className={`${s.td} ${s.num}`}
+                            data-label="Tokens"
                             data-tip={`${formatNumber(finite(row.tokens))} tokens`}
                           >
                             {formatTokens(finite(row.tokens))}
                           </td>
-                          <td className={`${s.td} ${s.num}`}>{formatNumber(finite(row.messages))}</td>
-                          <td className={`${s.td} ${s.rateCell}`}>
+                          <td className={`${s.td} ${s.num}`} data-label="Messages">{formatNumber(finite(row.messages))}</td>
+                          <td className={`${s.td} ${s.rateCell}`} data-label="Input $/1M">
                             <RateInput
                               value={draft.input}
                               label={`${row.model} input, USD per 1M tokens`}
@@ -326,7 +327,7 @@ export function PricingEditor({ pricing }: { pricing?: PricingInfo }) {
                               onChange={(value) => setDraft(row.model, { ...draft, input: value })}
                             />
                           </td>
-                          <td className={`${s.td} ${s.rateCell}`}>
+                          <td className={`${s.td} ${s.rateCell}`} data-label="Output $/1M">
                             <RateInput
                               value={draft.output}
                               label={`${row.model} output, USD per 1M tokens`}
@@ -334,7 +335,7 @@ export function PricingEditor({ pricing }: { pricing?: PricingInfo }) {
                               onChange={(value) => setDraft(row.model, { ...draft, output: value })}
                             />
                           </td>
-                          <td className={`${s.td} ${s.rateCell}`}>
+                          <td className={`${s.td} ${s.rateCell}`} data-label="Cached $/1M">
                             <RateInput
                               value={draft.cacheRead}
                               label={`${row.model} cached, USD per 1M tokens`}

@@ -69,7 +69,7 @@ const ESTIMATED_RULES: RateRule[] = [
   exact('claude-fable-5-2', 8, 40, 0.2),
   exact('gemini-4-carbon', 4, 20, 0.2),
   exact('glm-5-3-flash', 0.15, 0.5, 0.03),
-  exact('abliterated-model-large-v2', 5, 5, 0.5),
+  exact('abliterated-model-large-v2', 3, 5, 0.3),
   exact('z-ai/glm-5.1', 1.4, 4.4, 0.26),
   exact('z-ai/glm-5.2', 1.4, 4.4, 0.26),
   exact('minimaxai/minimax-m3', 0.3, 1.2, 0.06),
@@ -93,6 +93,17 @@ const ESTIMATED_RULES: RateRule[] = [
   exact('gpt-6.3-astra', 8, 40, 0.4),
   exact('gpt-6-astra', 10, 50, 1),
   exact('muse-ember-1.1-free', 0.07, 0.35, 0.002),
+  // List rates checked 2026-12-18 against Anthropic and DeepSeek pricing.
+  exact('claude-opus-5-5', 4, 20, 0.2),
+  exact('deepseek/deepseek-v4.1-flash-1214-free', 0.15, 0.6, 0.003),
+  // List rates checked 2026-12-24 against models.dev, Abliteration, DeepSeek, Nous, xAI and Kilo.
+  exact('nous/deepseek-v4.1-flash-1214-free', 0.15, 0.6, 0.003),
+  exact('nous/deepseek-v4.1-flash-1214-uncensored-free', 0.3, 1.2, 0.006), // Nous list $0.30/$1.20; cache hit at DeepSeek peak rate
+  exact('deepseek-v4.1-flash', 0.15, 0.6, 0.003),
+  exact('gpt-6.3-astra:free', 8, 40, 0.4),
+  exact('deepseek-v4.1-flash-1214:free', 0.15, 0.6, 0.003),
+  exact('grok-4.7:free', 2, 6, 0.5),
+  exact('nemotron-3.5-super-vl', 0.2, 0.5, 0.04),
   exact(METERED_ID, 0.12, 0.48, 0.0024),
 ];
 

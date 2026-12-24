@@ -112,3 +112,24 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 560px) {
+  .grid {
+    gap: 8px;
+  }
+
+  .badge {
+    min-height: 64px;
+    gap: 5px 10px;
+    padding: 12px;
+  }
+
+  .name {
+    overflow-wrap: anywhere;
+  }
+
+  .detail {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+}

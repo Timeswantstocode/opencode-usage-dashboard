@@ -8,6 +8,13 @@ import s from './ToolTable.module.css';
 type SortKey = 'calls' | 'errors' | 'errorRate' | 'p50';
 type Sort = { key: SortKey; dir: 'asc' | 'desc' };
 
+const SORT_OPTIONS: ReadonlyArray<{ key: SortKey; label: string }> = [
+  { key: 'calls', label: 'Calls' },
+  { key: 'errors', label: 'Errors' },
+  { key: 'errorRate', label: 'Error rate' },
+  { key: 'p50', label: 'p50' },
+];
+
 /** `0.4 ms`, `83 ms`, `2.1 s`; null when the call carried no timestamps. */
 function formatMs(value: number | null): string {
   if (value === null) return '—';
@@ -104,6 +111,45 @@ export function ToolTable({ tools, shell }: ToolTableProps) {
         </label>
       </header>
 
+      <div className={s.mobileSort}>
+        <label className={s.sortField}>
+          <span className="sr-only">Sort tools by</span>
+          <select
+            className={s.sortSelect}
+            value={sort.key}
+            onChange={(event) => {
+              const next = SORT_OPTIONS.find((option) => option.key === event.target.value);
+              if (!next) return;
+              setSort((current) => ({
+                key: next.key,
+                dir: next.key === current.key ? current.dir : 'desc',
+              }));
+            }}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.key} value={option.key}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className={s.sortDir}
+          onClick={() =>
+            setSort((current) => ({
+              key: current.key,
+              dir: current.dir === 'asc' ? 'desc' : 'asc',
+            }))
+          }
+          aria-label={`Sort direction: ${
+            sort.dir === 'asc' ? 'low to high' : 'high to low'
+          }. Switch to ${sort.dir === 'asc' ? 'high to low' : 'low to high'}.`}
+        >
+          {sort.dir === 'asc' ? '↑ Low to high' : '↓ High to low'}
+        </button>
+      </div>
+
       <div className={s.scroll}>
         <table className={s.table}>
           <caption className="sr-only">
@@ -173,6 +219,64 @@ export function ToolTable({ tools, shell }: ToolTableProps) {
             </tr>
           </tfoot>
         </table>
+      </div>
+
+      <ul className={s.cards} aria-label="Tool leaderboard">
+        {rows.length === 0 ? (
+          <li className={s.emptyCard}>
+            {tools.items.length === 0 ? 'No tool calls recorded.' : 'No tools match this filter.'}
+          </li>
+        ) : (
+          rows.map((row) => {
+            const hot = row.errorRate > 0.02;
+            const barWidth = Math.min(100, (row.errorRate / 0.05) * 100);
+            return (
+              <li key={row.name} className={s.card}>
+                <span className={s.cardName} data-tip={row.name}>
+                  {row.name}
+                </span>
+                <dl className={s.cardStats}>
+                  <div className={s.cardStat}>
+                    <dt className={s.cardLabel}>Calls</dt>
+                    <dd className={s.cardValue}>{formatNumber(row.calls)}</dd>
+                  </div>
+                  <div className={s.cardStat}>
+                    <dt className={s.cardLabel}>Errors</dt>
+                    <dd className={s.cardValue}>{formatNumber(row.errors)}</dd>
+                  </div>
+                  <div className={`${s.cardStat} ${s.cardRate}`}>
+                    <dt className={s.cardLabel}>Error rate</dt>
+                    <dd className={hot ? `${s.cardValue} ${s.rateHot}` : s.cardValue}>
+                      {formatPercent(row.errorRate, 2)}
+                      <span className={s.bar} aria-hidden="true">
+                        <span
+                          className={hot ? `${s.barFill} ${s.barFillHot}` : s.barFill}
+                          style={{ width: `${barWidth}%` }}
+                        />
+                      </span>
+                    </dd>
+                  </div>
+                  <div className={s.cardStat}>
+                    <dt className={s.cardLabel}>p50</dt>
+                    <dd className={s.cardValue}>{formatMs(row.p50Ms)}</dd>
+                  </div>
+                  <div className={s.cardStat}>
+                    <dt className={s.cardLabel}>Share</dt>
+                    <dd className={s.cardValue}>{formatPercent(row.share, 1)}</dd>
+                  </div>
+                </dl>
+              </li>
+            );
+          })
+        )}
+      </ul>
+
+      <div className={s.cardsTotal}>
+        <span className={s.cardsTotalLabel}>Total</span>
+        <span>{formatNumber(tools.total)} calls</span>
+        <span>{formatNumber(tools.errors)} errors</span>
+        <span>{formatPercent(tools.errorRate, 2)} error rate</span>
+        <span>100% share</span>
       </div>
 
       <footer className={s.footer}>

@@ -82,7 +82,7 @@
   margin: 0;
   color: var(--ivory);
   font-family: var(--serif);
-  font-size: 42px;
+  font-size: clamp(34px, 3.3vw, 42px);
   font-variant-numeric: lining-nums tabular-nums;
   font-weight: 400;
   letter-spacing: -0.01em;
@@ -171,7 +171,7 @@
   letter-spacing: 0.02em;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 1099px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -210,5 +210,78 @@
 
   .value {
     font-size: 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .head {
+    align-items: flex-start;
+    gap: 8px 12px;
+    padding: 12px;
+  }
+
+  .headText {
+    flex: 1 1 100%;
+  }
+
+  .eyebrow,
+  .subtitle,
+  .note {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .note {
+    line-height: 1.45;
+  }
+
+  .cell {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .label {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .value {
+    overflow: visible;
+    font-size: clamp(22px, 6vw, 26px);
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .footer {
+    gap: 8px 14px;
+    padding: 12px;
+  }
+
+  .ratio {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  .largest {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin-left: 0;
+  }
+
+  .largestTitle {
+    flex: 1 1 100%;
+    max-width: 100%;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .empty {
+    overflow-wrap: anywhere;
   }
 }

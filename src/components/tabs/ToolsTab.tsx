@@ -6,6 +6,7 @@ import type { ExtrasResponse } from '@/lib/extras';
 import type { RangeKey } from '@/lib/types';
 import { CodeStats } from '@/components/tools/CodeStats';
 import { ToolTable } from '@/components/tools/ToolTable';
+import { SectionSkeleton } from '@/components/SectionSkeleton';
 import s from './ToolsTab.module.css';
 
 const POLL_MS = 5000;
@@ -48,19 +49,23 @@ export function ToolsTab({
   const mountedRef = useRef(true);
   const seqRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
+  const inFlightRef = useRef(false);
+
+  // A complete custom pair wins over the preset, matching /api/extras.
+  const query =
+    from && to
+      ? `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+      : `range=${encodeURIComponent(range)}`;
 
   const load = useCallback(async (): Promise<void> => {
+    // A poll tick never aborts a slow request: skip it and let the one in
+    // flight land. Only a dependency change or unmount aborts it.
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     const seq = seqRef.current + 1;
     seqRef.current = seq;
-    controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
-
-    // A complete custom pair wins over the preset, matching /api/extras.
-    const query =
-      from && to
-        ? `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
-        : `range=${encodeURIComponent(range)}`;
 
     try {
       const response = await fetch(`/api/extras?${query}`, {
@@ -77,8 +82,14 @@ export function ToolsTab({
       if (controller.signal.aborted || seq !== seqRef.current || !mountedRef.current) return;
       // Keep the last good payload: a single failed poll should not blank the tab.
       setStatus('error');
+    } finally {
+      // A newer effect run owns the refs now; leave its request alone.
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+        inFlightRef.current = false;
+      }
     }
-  }, [range, from, to]);
+  }, [query]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -87,6 +98,8 @@ export function ToolsTab({
       mountedRef.current = false;
       seqRef.current += 1;
       controllerRef.current?.abort();
+      controllerRef.current = null;
+      inFlightRef.current = false;
     };
   }, [load]);
 
@@ -169,9 +182,9 @@ export function ToolsTab({
     : [];
 
   if (data === null) {
-    return (
-      <div className={s.stack}>
-        {status === 'error' ? (
+    if (status === 'error') {
+      return (
+        <div className={s.stack}>
           <section className="error" role="alert">
             <p className="eyebrow">extras unavailable</p>
             <p>The tool and code analytics endpoint did not answer. The tab keeps retrying.</p>
@@ -181,15 +194,13 @@ export function ToolsTab({
               </button>
             </p>
           </section>
-        ) : (
-          <div className="skeleton-grid" aria-busy="true" aria-label="Loading tool analytics">
-            {Array.from({ length: 4 }, (_, index) => (
-              <div key={index} className={index === 0 ? 'skeleton-block skeleton-wide' : 'skeleton-block'} />
-            ))}
-          </div>
-        )}
-      </div>
-    );
+        </div>
+      );
+    }
+
+    // Same placeholder DashboardView renders while /api/stats loads, returned
+    // bare so it is the same direct `.content` child with the same spacing.
+    return <SectionSkeleton section="tools" />;
   }
 
   return (

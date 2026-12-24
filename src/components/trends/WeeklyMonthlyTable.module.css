@@ -188,6 +188,7 @@
 
 @media (max-width: 760px) {
   .head {
+    align-items: flex-start;
     padding: 16px;
   }
 
@@ -195,11 +196,74 @@
     font-size: 21px;
   }
 
+  .note {
+    letter-spacing: 0.04em;
+  }
+
+  .toggle {
+    gap: 8px;
+    margin-left: -8px;
+  }
+
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 8px;
+  }
+
+  .scroll {
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+    box-shadow: inset -14px 0 14px -14px color-mix(in srgb, var(--ink) 32%, transparent);
+  }
+
+  .scroll:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+
+  .table {
+    min-width: 520px;
+  }
+
   .table th,
   .table td,
   .table tbody th,
+  .table tfoot td {
+    padding: 8px;
+  }
+
+  .table th {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .table tbody th {
+    font-size: 13px;
+  }
+
   .table tfoot th,
   .table tfoot td {
-    padding: 8px 10px;
+    padding: 9px 8px;
+  }
+
+  .table tfoot th {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .colOptional {
+    display: none;
+  }
+
+  .empty {
+    padding: 26px 16px;
+    font-size: 12px;
   }
 }

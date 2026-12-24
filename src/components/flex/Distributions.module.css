@@ -229,6 +229,34 @@
   }
 }
 
+@media (max-width: 560px) {
+  .title {
+    font-size: 11px;
+  }
+
+  .legendLabel,
+  .legendValue {
+    font-size: 11px;
+  }
+
+  .axis {
+    font-size: 10px;
+  }
+
+  .hoursAxis {
+    font-size: 10px;
+  }
+
+  .modelName,
+  .modelValue {
+    font-size: 11px;
+  }
+
+  .empty {
+    font-size: 12px;
+  }
+}
+
 @media (max-width: 480px) {
   .panel {
     padding: 16px;
@@ -239,6 +267,27 @@
   }
 
   .modelRow {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) 42px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+
+  .modelName {
+    grid-column: 1;
+    grid-row: 1;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  .modelValue {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 46px;
+  }
+
+  .modelTrack {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

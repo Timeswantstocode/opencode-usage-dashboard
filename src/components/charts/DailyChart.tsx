@@ -8,6 +8,7 @@ import s from './DailyChart.module.css';
 
 const HEIGHT = 300;
 const PAD = { top: 16, right: 58, bottom: 28, left: 54 };
+const COMPACT_PAD = { top: 12, right: 40, bottom: 24, left: 40 };
 const TIP_W = 216;
 const STACK = [
   { key: 'cacheRead', label: 'Cache read', color: 'var(--line-strong)' },
@@ -45,6 +46,7 @@ function usdTick(value: number): string {
 /** Stacked daily tokens, a total-tokens line and a cost line on the right axis. */
 export function DailyChart({ daily }: { daily: DailyPoint[] }) {
   const plotRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
 
@@ -57,6 +59,24 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // A touch tap leaves the tip open with no hover-out, so dismiss it on any
+  // press or scroll outside the plot. In-chart scrubbing still passes through.
+  useEffect(() => {
+    if (active === null) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const svg = svgRef.current;
+      if (svg && event.target instanceof Node && svg.contains(event.target)) return;
+      setActive(null);
+    };
+    const onScroll = () => setActive(null);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [active]);
 
   // `data.daily`: zero-filled and already clipped by the global range selector.
   const stats = useMemo(() => {
@@ -72,23 +92,25 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
   }, [daily]);
 
   const count = daily.length;
+  const compact = width > 0 && width < 480;
+  const pad = compact ? COMPACT_PAD : PAD;
   const hasData = stats.total > 0 || stats.peakCost > 0;
   const yMax = niceMax(Math.max(stats.stack, stats.total));
   const cMax = niceMax(stats.peakCost);
 
   const geo = useMemo(() => {
-    const innerW = Math.max(0, width - PAD.left - PAD.right);
-    const innerH = HEIGHT - PAD.top - PAD.bottom;
+    const innerW = Math.max(0, width - pad.left - pad.right);
+    const innerH = HEIGHT - pad.top - pad.bottom;
     const step = count > 0 ? innerW / count : 0;
     // One day fills the plot: Today renders a single full-width bar.
     const barW = count === 1 ? innerW : Math.max(1, Math.min(48, step * 0.72));
-    return { innerW, innerH, step, barW, baseY: PAD.top + innerH };
-  }, [count, width]);
+    return { innerW, innerH, step, barW, baseY: pad.top + innerH };
+  }, [compact, count, width]);
 
   const bars = useMemo(() => {
     if (!hasData || geo.step <= 0) return null;
     return daily.map((day, index) => {
-      const x = PAD.left + index * geo.step + (geo.step - geo.barW) / 2;
+      const x = pad.left + index * geo.step + (geo.step - geo.barW) / 2;
       let y = geo.baseY;
       return (
         <g key={day.date}>
@@ -106,7 +128,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
 
   const lines = useMemo(() => {
     if (!hasData || geo.step <= 0) return null;
-    const x = (index: number) => PAD.left + (index + 0.5) * geo.step;
+    const x = (index: number) => pad.left + (index + 0.5) * geo.step;
     const total = daily.map((day, i) => [x(i), geo.baseY - (day.tokens / yMax) * geo.innerH] as const);
     const cost = cMax > 0
       ? daily.map((day, i) => [x(i), geo.baseY - (day.cost / cMax) * geo.innerH] as const)
@@ -121,6 +143,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
 
   const months = useMemo(() => {
     if (geo.step <= 0) return [];
+    const minSpacing = compact ? 38 : 48;
     const ticks: { x: number; label: string; key: string }[] = [];
     let lastKey = '';
     let lastX = -100;
@@ -129,17 +152,17 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
       const key = day.date.slice(0, 7);
       if (key === lastKey) continue;
       lastKey = key;
-      const x = PAD.left + (index + 0.5) * geo.step;
-      if (x - lastX < 48) continue;
+      const x = pad.left + (index + 0.5) * geo.step;
+      if (x - lastX < minSpacing) continue;
       const month = monthFormat.format(parseDay(day.date)).toUpperCase();
       ticks.push({ x, key, label: ticks.length === 0 || key.endsWith('-01') ? `${month} ${day.date.slice(2, 4)}` : month });
       lastX = x;
     }
     return ticks;
-  }, [geo.step, daily]);
+  }, [compact, geo.step, daily]);
 
   const activeDay = active !== null ? (daily[active] ?? null) : null;
-  const activeX = active !== null ? PAD.left + (active + 0.5) * geo.step : 0;
+  const activeX = active !== null ? pad.left + (active + 0.5) * geo.step : 0;
   const activeTotalY = activeDay ? geo.baseY - (activeDay.tokens / yMax) * geo.innerH : 0;
   const activeCostY = activeDay && cMax > 0 ? geo.baseY - (activeDay.cost / cMax) * geo.innerH : 0;
   const tipLeft = Math.min(Math.max(activeX + 14, 8), Math.max(8, width - TIP_W - 8));
@@ -153,6 +176,13 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
         { label: 'Cost', value: usd.format(activeDay.cost), strong: true },
       ]
     : [];
+
+  function pickDay(clientX: number, rect: DOMRect) {
+    if (geo.step <= 0) return;
+    const x = clientX - rect.left - pad.left;
+    const next = Math.max(0, Math.min(count - 1, Math.floor(x / geo.step)));
+    setActive((previous) => (previous === next ? previous : next));
+  }
 
   function handleKeyDown(event: KeyboardEvent<SVGSVGElement>) {
     if (count === 0) return;
@@ -200,6 +230,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
           ) : width > 0 ? (
             <>
               <svg
+                ref={svgRef}
                 className={s.chart}
                 width={width}
                 height={HEIGHT}
@@ -207,25 +238,30 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                 role="img"
                 tabIndex={0}
                 aria-label={`Daily token usage across ${count} ${count === 1 ? 'day' : 'days'}. Bars are tokens, the ivory line is total tokens, the accent line is cost. Use the arrow keys to inspect a day.`}
-                onPointerMove={(event) => {
-                  if (geo.step <= 0) return;
-                  const x = event.clientX - event.currentTarget.getBoundingClientRect().left - PAD.left;
-                  const next = Math.max(0, Math.min(count - 1, Math.floor(x / geo.step)));
-                  setActive((previous) => (previous === next ? previous : next));
+                onPointerDown={(event) => {
+                  if (event.pointerType === 'mouse' && event.button !== 0) return;
+                  pickDay(event.clientX, event.currentTarget.getBoundingClientRect());
                 }}
-                onPointerLeave={() => setActive(null)}
+                onPointerMove={(event) => {
+                  pickDay(event.clientX, event.currentTarget.getBoundingClientRect());
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'touch') setActive(null);
+                }}
+                onPointerCancel={() => setActive(null)}
                 onKeyDown={handleKeyDown}
               >
                 {[0, 1, 2, 3, 4].map((tick) => {
-                  const y = PAD.top + (geo.innerH * tick) / 4;
+                  const y = pad.top + (geo.innerH * tick) / 4;
+                  const showCost = cMax > 0 && (compact ? tick === 0 || tick === 4 : tick % 2 === 0);
                   return (
                     <g key={tick}>
-                      <line x1={PAD.left} x2={PAD.left + geo.innerW} y1={y} y2={y} className={s.gridLine} />
-                      <text x={PAD.left - 10} y={y + 3} textAnchor="end" className={s.axis}>
+                      <line x1={pad.left} x2={pad.left + geo.innerW} y1={y} y2={y} className={s.gridLine} />
+                      <text x={pad.left - (compact ? 8 : 10)} y={y + 3} textAnchor="end" className={s.axis}>
                         {formatTokens(yMax * (1 - tick / 4))}
                       </text>
-                      {cMax > 0 && tick % 2 === 0 ? (
-                        <text x={PAD.left + geo.innerW + 10} y={y + 3} textAnchor="start" className={s.axis}>
+                      {showCost ? (
+                        <text x={pad.left + geo.innerW + (compact ? 8 : 10)} y={y + 3} textAnchor="start" className={s.axis}>
                           {usdTick(cMax * (1 - tick / 4))}
                         </text>
                       ) : null}
@@ -234,7 +270,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                 })}
 
                 {bars}
-                <line x1={PAD.left} x2={PAD.left + geo.innerW} y1={geo.baseY} y2={geo.baseY} className={s.baseline} />
+                <line x1={pad.left} x2={pad.left + geo.innerW} y1={geo.baseY} y2={geo.baseY} className={s.baseline} />
 
                 {lines ? (
                   count === 1 ? (
@@ -261,7 +297,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                 ) : null}
 
                 {count === 1 ? (
-                  <text x={PAD.left + geo.innerW / 2} y={HEIGHT - 8} textAnchor="middle" className={s.axis}>
+                  <text x={pad.left + geo.innerW / 2} y={HEIGHT - 8} textAnchor="middle" className={s.axis}>
                     {dayFormat.format(parseDay(daily[0].date))}
                   </text>
                 ) : (
@@ -274,7 +310,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
 
                 {activeDay ? (
                   <g pointerEvents="none">
-                    <line x1={activeX} x2={activeX} y1={PAD.top} y2={geo.baseY} className={s.hoverRule} />
+                    <line x1={activeX} x2={activeX} y1={pad.top} y2={geo.baseY} className={s.hoverRule} />
                     <circle cx={activeX} cy={activeTotalY} r={2.5} fill="var(--ivory)" stroke="var(--panel)" strokeWidth={2} />
                     {cMax > 0 ? (
                       <circle cx={activeX} cy={activeCostY} r={3} fill="var(--accent)" stroke="var(--panel)" strokeWidth={2} />

@@ -124,6 +124,45 @@
   }
 
   .cell {
-    min-height: 112px;
+    min-height: 0;
+    gap: 6px;
+    padding: 14px 14px 16px;
+  }
+
+  .value {
+    font-size: clamp(30px, 8vw, 36px);
+  }
+
+  .label {
+    font-size: 10.5px;
+  }
+
+  .sublabel {
+    margin-top: 4px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+
+  .note {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .fact {
+    padding: 10px 14px;
+  }
+
+  .factLabel {
+    font-size: 10.5px;
+  }
+
+  .factValue {
+    font-size: 12.5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
   }
 }

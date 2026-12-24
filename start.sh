@@ -8,6 +8,22 @@ echo "  OpenCode Usage Dashboard"
 echo "=========================================="
 echo
 
+NETWORK=0
+if [ "$#" -gt 1 ]; then
+  echo "Usage: ./start.sh [network | --network]"
+  exit 1
+fi
+case "${1:-}" in
+  "") ;;
+  network|--network) NETWORK=1 ;;
+  *)
+    echo "Usage: ./start.sh [network | --network]"
+    echo "  No argument  Start on localhost only (default)."
+    echo "  network      Also accept connections from your phone on the same Wi-Fi."
+    exit 1
+    ;;
+esac
+
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js was not found on PATH."
   echo "Install Node 24 or newer from https://nodejs.org and run this script again."
@@ -86,6 +102,19 @@ ask_for_alt_port() {
 # Starts the dev server on $PORT and opens the browser a few seconds later.
 serve() {
   echo "Starting the dashboard on http://localhost:$PORT"
+  if [ "$NETWORK" = "1" ]; then
+    export DASHBOARD_NETWORK=1
+    echo
+    echo "On your phone on the same Wi-Fi, open one of these:"
+    LAN_IPS="$(node -e 'const o=require("os");const v=/vEthernet|WSL|Docker|VirtualBox|VMware|Tailscale|Hyper-V|Loopback|Bluetooth|ZeroTier|WireGuard|^tun|^tap|Npcap/i;const a=[];for(const [n,ls] of Object.entries(o.networkInterfaces()))for(const l of ls||[])if(l.family==="IPv4"&&!l.internal&&!l.address.startsWith("169.254."))a.push([n,l.address]);const r=a.filter(x=>!v.test(x[0]));for(const [n,ip] of (r.length?r:a))console.log(n+"|"+ip)')"
+    if [ -n "$LAN_IPS" ]; then
+      printf '%s\n' "$LAN_IPS" | while IFS='|' read -r iface ip; do
+        echo "  Network: http://$ip:$PORT  ($iface)"
+      done
+    else
+      echo "  No LAN IPv4 address found. Check your Wi-Fi connection."
+    fi
+  fi
   echo "The browser opens in a few seconds. Press Ctrl+C to stop."
   echo
   (
@@ -98,7 +127,11 @@ serve() {
       start "http://localhost:$PORT"
     fi
   ) >/dev/null 2>&1 &
-  $RUN -p "$PORT"
+  if [ "$NETWORK" = "1" ]; then
+    $RUN -p "$PORT" -H 0.0.0.0
+  else
+    $RUN -p "$PORT"
+  fi
 }
 
 PORT=4321

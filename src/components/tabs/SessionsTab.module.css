@@ -95,6 +95,39 @@
   pointer-events: none;
 }
 
+/* Controls ---------------------------------------------------------------- */
+
+.mobileSort {
+  display: none;
+}
+
+.sortDirection {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--elem);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.sortDirection:hover {
+  border-color: var(--accent);
+}
+
+.sortDirection:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* Table ------------------------------------------------------------------- */
 
 .table {
@@ -293,6 +326,132 @@
   opacity: 0.3;
 }
 
+/* Mobile session cards ----------------------------------------------------- */
+
+.cards {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cardsEmpty {
+  display: none;
+  margin: 0;
+  padding: 24px 14px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  appearance: none;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover,
+.card:active {
+  background: var(--elem);
+}
+
+.card:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cards li:last-child .card {
+  border-bottom: 0;
+}
+
+.cardTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cardTitle .subArrow {
+  margin-right: 5px;
+}
+
+.cardSubagent .cardTitle {
+  color: var(--ink-soft);
+}
+
+.cardStats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cardTokens {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cardTokensValue {
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.cardTokenBar {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.cardTokenBarFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.35;
+}
+
+.cardCost {
+  flex: none;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cardMeta {
+  display: block;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 /* Footer ------------------------------------------------------------------ */
 
 .footer {
@@ -476,6 +635,100 @@
 
   .footer {
     padding: 10px 14px;
+  }
+}
+
+/* Tablet touch sizing ----------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .input,
+  .select {
+    height: 44px;
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* Phones ------------------------------------------------------------------ */
+
+@media (max-width: 640px) {
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 14px 14px 12px;
+  }
+
+  .explainer {
+    flex: 1 1 180px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .field {
+    flex: none;
+    width: 100%;
+  }
+
+  .fieldLabel {
+    font-size: 10px;
+  }
+
+  .input,
+  .select {
+    width: 100%;
+    height: 42px;
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  .selectWrap {
+    display: flex;
+    width: 100%;
+  }
+
+  .select {
+    min-width: 0;
+  }
+
+  .mobileSort {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .table {
+    display: none;
+  }
+
+  .cards {
+    display: block;
+  }
+
+  .cardsEmpty {
+    display: block;
+  }
+
+  .footer {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
   }
 }
 

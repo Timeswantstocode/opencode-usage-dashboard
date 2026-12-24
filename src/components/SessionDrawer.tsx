@@ -56,9 +56,12 @@ export function SessionDrawer({ session, card, onClose }: SessionDrawerProps) {
     restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
+    const previousRootOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousRootOverflow;
       const restore = restoreRef.current;
       if (restore?.isConnected) restore.focus();
     };

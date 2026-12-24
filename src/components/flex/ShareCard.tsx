@@ -139,7 +139,7 @@ export function ShareCard({ share, text }: { share: ShareSnapshot; text: string 
 
       <div className={s.actions}>
         <button type="button" className={s.button} onClick={() => void shareStats()}>
-          {status === 'idle' ? 'Share stats' : STATUS_TEXT[status]}
+          Share stats
         </button>
         <button
           type="button"

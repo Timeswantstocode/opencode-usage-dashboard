@@ -74,7 +74,12 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
       {rows.length === 0 ? (
         <p className={s.empty}>No daily history in this range.</p>
       ) : (
-        <div className={s.scroll}>
+        <div
+          className={s.scroll}
+          tabIndex={0}
+          role="region"
+          aria-label="Days, weeks and months totals table"
+        >
           <table className={s.table}>
             <caption className="sr-only">Tokens, cost and sessions by {CAPTION[mode]}.</caption>
             <thead>
@@ -83,8 +88,10 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
                 <th scope="col" className={s.right}>Tokens</th>
                 <th scope="col" className={s.right}>Cost</th>
                 <th scope="col" className={s.right}>Sessions</th>
-                {mode === 'day' ? null : <th scope="col" className={s.right}>Active days</th>}
-                <th scope="col" className={s.right}>Avg tokens/day</th>
+                {mode === 'day' ? null : (
+                  <th scope="col" className={`${s.right} ${s.colOptional}`}>Active days</th>
+                )}
+                <th scope="col" className={`${s.right} ${s.colOptional}`}>Avg tokens/day</th>
                 <th scope="col" className={s.right}>Δ vs prev</th>
               </tr>
             </thead>
@@ -98,9 +105,9 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
                   <td className={s.right}>{formatUsd(row.cost)}</td>
                   <td className={s.right}>{formatNumber(row.sessions)}</td>
                   {mode === 'day' ? null : (
-                    <td className={s.right}>{formatNumber(row.activeDays)}</td>
+                    <td className={`${s.right} ${s.colOptional}`}>{formatNumber(row.activeDays)}</td>
                   )}
-                  <td className={s.right}>{formatTokens(row.avgTokens)}</td>
+                  <td className={`${s.right} ${s.colOptional}`}>{formatTokens(row.avgTokens)}</td>
                   <td className={s.right}>
                     {row.change ? (
                       <span className={`${s.change} ${s[deltaTone(row.change)]}`}>
@@ -123,9 +130,9 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
                 <td className={s.right}>{formatUsd(total.cost)}</td>
                 <td className={s.right}>{formatNumber(total.sessions)}</td>
                 {mode === 'day' ? null : (
-                  <td className={s.right}>{formatNumber(total.activeDays)}</td>
+                  <td className={`${s.right} ${s.colOptional}`}>{formatNumber(total.activeDays)}</td>
                 )}
-                <td className={s.right}>{formatTokens(avg)}</td>
+                <td className={`${s.right} ${s.colOptional}`}>{formatTokens(avg)}</td>
                 <td className={s.right}>
                   <span className={s.dim}>—</span>
                 </td>

@@ -66,7 +66,26 @@
 }
 
 @media (max-width: 560px) {
+  .root {
+    gap: 32px;
+  }
+
+  .section {
+    gap: 12px;
+  }
+
   .heading {
     font-size: 21px;
+  }
+
+  .note {
+    font-size: 10.5px;
+    line-height: 1.4;
+  }
+}
+
+@media (max-width: 430px) {
+  .note {
+    white-space: normal;
   }
 }

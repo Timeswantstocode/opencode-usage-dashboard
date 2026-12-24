@@ -24,6 +24,19 @@ const SORTERS: Record<SortKey, (a: SessionStat, b: SessionStat) => number> = {
   cost: (a, b) => a.cost - b.cost,
 };
 
+const SORT_OPTIONS: ReadonlyArray<{ key: SortKey; label: string }> = [
+  { key: 'tokens', label: 'Tokens' },
+  { key: 'cost', label: 'Cost' },
+  { key: 'title', label: 'Title' },
+  { key: 'startedAt', label: 'Started' },
+  { key: 'durationMs', label: 'Duration' },
+  { key: 'messages', label: 'Messages' },
+];
+
+function isSortKey(value: string): value is SortKey {
+  return SORT_OPTIONS.some((option) => option.key === value);
+}
+
 /** Tie-break every sort by id ascending, whatever the direction. */
 function byId(a: SessionStat, b: SessionStat): number {
   if (a.id < b.id) return -1;
@@ -125,6 +138,8 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
   }, [data.sessions, project, projectNames, search, sortDirection, sortKey]);
 
   const maxTokens = rows.reduce((max, session) => Math.max(max, session.tokens), 0);
+  const emptyMessage =
+    data.sessions.length === 0 ? 'No sessions in this range.' : 'No sessions match these filters.';
 
   function toggleSort(column: SortKey): void {
     if (column === sortKey) {
@@ -175,6 +190,47 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
             </span>
           </span>
         </label>
+
+        <div className={styles.mobileSort}>
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>Sort</span>
+            <span className={styles.selectWrap}>
+              <select
+                className={styles.select}
+                value={sortKey}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (!isSortKey(next) || next === sortKey) return;
+                  setSortKey(next);
+                  setSortDirection('desc');
+                }}
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <span className={styles.chevron} aria-hidden="true">
+                ▾
+              </span>
+            </span>
+          </label>
+          <div className={styles.field}>
+            <span className={styles.fieldLabel} aria-hidden="true">
+              Order
+            </span>
+            <button
+              type="button"
+              className={styles.sortDirection}
+              aria-label={`Sort direction: ${sortDirection === 'desc' ? 'descending. Switch to ascending' : 'ascending. Switch to descending'}`}
+              onClick={() => setSortDirection((current) => (current === 'desc' ? 'asc' : 'desc'))}
+            >
+              <span aria-hidden="true">{sortDirection === 'desc' ? '↓' : '↑'}</span>
+              {sortDirection === 'desc' ? 'Desc' : 'Asc'}
+            </button>
+          </div>
+        </div>
       </div>
 
       <table className={styles.table}>
@@ -244,11 +300,7 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
         </thead>
         <tbody>
           {rows.length === 0 ? (
-            <EmptyRow colSpan={COLUMN_COUNT}>
-              {data.sessions.length === 0
-                ? 'No sessions in this range.'
-                : 'No sessions match these filters.'}
-            </EmptyRow>
+            <EmptyRow colSpan={COLUMN_COUNT}>{emptyMessage}</EmptyRow>
           ) : (
             rows.map((session) => {
               const isSubagent = session.parentId !== null;
@@ -326,6 +378,65 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
           )}
         </tbody>
       </table>
+
+      {rows.length === 0 ? (
+        <p className={styles.cardsEmpty}>{emptyMessage}</p>
+      ) : (
+        <ul className={styles.cards} aria-label="Sessions">
+          {rows.map((session) => {
+            const isSubagent = session.parentId !== null;
+            return (
+              <li key={session.id}>
+                <button
+                  type="button"
+                  className={isSubagent ? `${styles.card} ${styles.cardSubagent}` : styles.card}
+                  aria-haspopup="dialog"
+                  onClick={() => setSelected(session)}
+                >
+                  <span className={styles.cardTitle}>
+                    {isSubagent ? (
+                      <>
+                        <span className={styles.subArrow} aria-hidden="true">
+                          ↳
+                        </span>
+                        <span className="sr-only">Subagent session: </span>
+                      </>
+                    ) : null}
+                    {session.title || 'Untitled'}
+                  </span>
+                  <span className={styles.cardStats}>
+                    <span className={styles.cardTokens}>
+                      <span className={styles.cardTokensValue}>
+                        <span className="sr-only">Tokens: </span>
+                        {formatTokensShort(session.tokens)}
+                      </span>
+                      <span className={styles.cardTokenBar} aria-hidden="true">
+                        <span
+                          className={styles.cardTokenBarFill}
+                          style={{
+                            width: `${maxTokens > 0 ? (session.tokens / maxTokens) * 100 : 0}%`,
+                          }}
+                        />
+                      </span>
+                    </span>
+                    <span className={styles.cardCost}>
+                      <span className="sr-only">Cost: </span>
+                      {formatCost(session.cost)}
+                    </span>
+                  </span>
+                  <span className={styles.cardMeta}>
+                    <span>{projectNames.get(session.project) ?? session.project}</span>
+                    <span aria-hidden="true"> · </span>
+                    <time dateTime={session.startedAt}>{formatAgo(session.startedAt, clock)}</time>
+                    <span aria-hidden="true"> · </span>
+                    <span>{formatDuration(session.durationMs)}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <footer className={styles.footer}>
         <span aria-live="polite">

@@ -1,13 +1,22 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import type * as React from 'react';
 
-export type SectionId = 'overview' | 'trends' | 'projects' | 'models' | 'sessions' | 'tools' | 'records';
+export type SectionId =
+  | 'overview'
+  | 'trends'
+  | 'projects'
+  | 'models'
+  | 'sessions'
+  | 'tools'
+  | 'records'
+  | 'system';
 
 export type Theme = 'stone' | 'paper';
 
-/** Nav order doubles as the 1–7 keyboard shortcut order. */
+/** Nav order doubles as the 1–8 keyboard shortcut order. */
 export const SECTIONS: ReadonlyArray<{ id: SectionId; label: string; href: string }> = [
   { id: 'overview', label: 'Overview', href: '/' },
   { id: 'trends', label: 'Trends', href: '/trends' },
@@ -16,6 +25,7 @@ export const SECTIONS: ReadonlyArray<{ id: SectionId; label: string; href: strin
   { id: 'sessions', label: 'Sessions', href: '/sessions' },
   { id: 'tools', label: 'Tools', href: '/tools' },
   { id: 'records', label: 'Records', href: '/records' },
+  { id: 'system', label: 'System', href: '/system' },
 ];
 
 type ShellProps = {
@@ -24,8 +34,8 @@ type ShellProps = {
   onSelectTheme: (theme: Theme) => void;
   title: string;
   subtitle: string;
-  /** Range tabs, rate card select and live badge. */
-  controls: React.ReactNode;
+  /** Range tabs, rate card select and live badge. Omit for sections without controls. */
+  controls?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -39,6 +49,22 @@ export function Shell({
   controls,
   children,
 }: ShellProps) {
+  const navRef = useRef<HTMLElement>(null);
+
+  // On the mobile scrollable nav row, keep the active section visible.
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('.nav-item.is-active');
+    if (!nav || !current || nav.scrollWidth <= nav.clientWidth) return;
+    const navRect = nav.getBoundingClientRect();
+    const itemRect = current.getBoundingClientRect();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    nav.scrollTo({
+      left: nav.scrollLeft + itemRect.left - navRect.left - (navRect.width - itemRect.width) / 2,
+      behavior: reduce ? 'auto' : 'smooth',
+    });
+  }, [section]);
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -50,7 +76,7 @@ export function Shell({
           <p className="brand-sub">Usage Dashboard</p>
         </div>
 
-        <nav className="nav" aria-label="Sections">
+        <nav className="nav" aria-label="Sections" ref={navRef}>
           {SECTIONS.map((item) => {
             const active = item.id === section;
             return (
@@ -105,7 +131,7 @@ export function Shell({
             <h1 className="page-title">{title}</h1>
             <p className="page-sub">{subtitle}</p>
           </div>
-          <div className="topbar-controls">{controls}</div>
+          {controls ? <div className="topbar-controls">{controls}</div> : null}
         </header>
 
         <main className="content">{children}</main>

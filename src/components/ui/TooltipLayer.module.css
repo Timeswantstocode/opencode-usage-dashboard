@@ -3,9 +3,9 @@
 .panel {
   position: fixed;
   z-index: 1000;
-  max-width: 300px;
+  max-width: min(300px, calc(100vw - 16px));
   padding: 10px 12px;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--elem);
@@ -26,7 +26,15 @@
   font-family: var(--mono);
   font-size: 11px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+@media (max-width: 640px) {
+  .body {
+    font-size: 12px;
+    line-height: 1.5;
+  }
 }
 
 /* No transition or animation: reduced motion needs nothing extra. */

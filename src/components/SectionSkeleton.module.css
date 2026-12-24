@@ -12,6 +12,7 @@
   display: block;
   flex: none;
   min-width: 0;
+  max-width: 100%;
   background: var(--elem);
 }
 
@@ -437,6 +438,10 @@
   background: var(--elem);
 }
 
+.inputNarrow {
+  width: 180px;
+}
+
 /* Tools ------------------------------------------------------------------- */
 
 .toolHead {
@@ -464,39 +469,125 @@
 .toolStat {
   display: flex;
   min-width: 0;
-  min-height: 132px;
+  min-height: 102px;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 18px 18px;
+  gap: 8px;
+  padding: 16px 18px 14px;
   background: var(--panel);
 }
 
-.toolsSplit {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  min-width: 0;
-}
+/* Full-width code output panel (real CodeStats: header, tiles, footer). */
 
-.toolPanel {
+.codeHead {
   display: flex;
-  flex-direction: column;
-  height: 380px;
-}
-
-.toolPanelHead {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  height: 74px;
-  padding: 0 20px;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 16px 20px 14px;
   border-bottom: 1px solid var(--line);
 }
 
-.toolPanel .chartBody {
-  padding: 16px 20px 18px;
+.codeHead .titleLines {
+  gap: 4px;
+}
+
+.codeTiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  min-width: 0;
+  background: var(--line);
+}
+
+.codeTile {
+  display: flex;
+  min-width: 0;
+  min-height: 102px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 20px 18px;
+  background: var(--panel);
+}
+
+.codeFoot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* Full-width tool reliability panel (real ToolTable: header, rows, footer). */
+
+.toolTableHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolTableHead .titleLines {
+  gap: 5px;
+}
+
+.toolFilter {
+  display: block;
+  flex: none;
+  width: 240px;
+  max-width: 100%;
+  height: 30px;
+  background: var(--elem);
+}
+
+.toolCols,
+.toolRow {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr)
+    minmax(0, 0.72fr);
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 0 20px;
+}
+
+.toolCols {
+  height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolRow {
+  height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolRows .toolRow:last-child {
+  border-bottom: 0;
+}
+
+.toolCols .bar:not(:first-child),
+.toolRow .bar:not(:first-child) {
+  justify-self: end;
+}
+
+.toolSortBar,
+.toolCards {
+  display: none;
+}
+
+.toolTableFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 11px 20px;
+  border-top: 1px solid var(--line-strong);
 }
 
 /* Records ----------------------------------------------------------------- */
@@ -599,7 +690,7 @@
   }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1399px) {
   .toolStats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -610,9 +701,14 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .splitWide,
-  .toolsSplit {
+  .splitWide {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1099px) {
+  .codeTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -624,6 +720,16 @@
 
   .recordsRoot {
     gap: 38px;
+  }
+
+  .shareCard {
+    min-height: 555px;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .shareBody {
+    flex-direction: column;
   }
 
   .recordGrid {
@@ -787,16 +893,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .toolsSplit {
-    gap: 16px;
-  }
-
-  .toolPanel {
-    height: 320px;
-  }
-
-  .toolPanelHead {
-    height: 66px;
+  .toolCols,
+  .toolRow {
+    gap: 10px;
+    padding: 0 14px;
   }
 
   .shareCard {
@@ -825,6 +925,338 @@
   }
 }
 
+/* Phones: every section skeleton fits 360-430px and mirrors the mobile layout. */
+
+@media (max-width: 640px) {
+  .root {
+    gap: 16px;
+  }
+
+  .live {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 6px 10px;
+    padding: 10px 12px;
+  }
+
+  .liveLine {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi {
+    height: 100px;
+    padding: 12px;
+  }
+
+  .kpiValue {
+    height: 28px;
+    margin-top: 10px;
+  }
+
+  .chartPanel {
+    height: 320px;
+  }
+
+  .splitWide .chartPanel {
+    height: 320px;
+  }
+
+  .chartHead {
+    height: 96px;
+    padding: 0 12px;
+  }
+
+  .chartBody {
+    padding: 8px 10px 10px;
+  }
+
+  .smallPanel {
+    height: 260px;
+  }
+
+  .smallHead {
+    height: 84px;
+    padding: 0 12px;
+  }
+
+  .noteBar {
+    height: 26px;
+  }
+
+  .activity {
+    height: 300px;
+  }
+
+  .activityHead {
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+
+  .activity .chartBody {
+    padding: 12px;
+  }
+
+  .tableHead,
+  .tableRow {
+    grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .compact {
+    --head-h: 36px;
+    --row-h: 34px;
+  }
+
+  .models {
+    --head-h: 36px;
+    --row-h: 36px;
+  }
+
+  .projects {
+    --head-h: 34px;
+    --row-h: 42px;
+  }
+
+  .sessions {
+    --head-h: 36px;
+    --row-h: 38px;
+  }
+
+  .tableFoot {
+    height: 36px;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .titleHead {
+    gap: 8px 12px;
+    padding: 12px 12px 10px;
+  }
+
+  .rangeBar {
+    height: 34px;
+    padding: 0 12px;
+  }
+
+  .compareRow {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .metrics {
+    gap: 10px 12px;
+  }
+
+  .metric {
+    gap: 6px;
+  }
+
+  .pageHead {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    min-height: 48px;
+    padding: 10px 12px;
+  }
+
+  .modelsHead {
+    min-height: 60px;
+  }
+
+  .sessionsHead {
+    min-height: 72px;
+  }
+
+  .summaryCell {
+    gap: 6px;
+    padding: 10px 12px 12px;
+  }
+
+  .detail {
+    height: 340px;
+  }
+
+  .detailHead {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 12px 0;
+  }
+
+  .detailStats {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .detailBody {
+    margin: 0 12px 12px;
+  }
+
+  .filters {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .field {
+    min-width: 0;
+  }
+
+  .toolHead {
+    height: auto;
+    min-height: 72px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+    padding: 12px;
+  }
+
+  .toolHead .titleLines {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .toolStat {
+    min-height: 104px;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .toolStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .codeHead {
+    align-items: flex-start;
+    gap: 8px 12px;
+    padding: 12px;
+  }
+
+  .codeHead .titleLines {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .codeTile {
+    min-height: 72px;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .codeFoot {
+    gap: 8px 14px;
+    padding: 12px;
+  }
+
+  .toolTableHead {
+    align-items: flex-start;
+    gap: 10px 12px;
+    padding: 12px 14px;
+  }
+
+  .toolTableHead .titleLines {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .toolFilter {
+    width: 100%;
+    height: 40px;
+  }
+
+  .toolCols,
+  .toolRows {
+    display: none;
+  }
+
+  .toolSortBar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .toolCards {
+    display: block;
+  }
+
+  .toolCard {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .toolCards .toolCard:last-child {
+    border-bottom: 0;
+  }
+
+  .toolCardStats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .toolCardStat {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .toolCardRate {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .toolTableFoot {
+    gap: 4px 12px;
+    padding: 10px 14px;
+  }
+
+  .recordsRoot {
+    gap: 16px;
+  }
+
+  .shareCard {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .shareTop {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .recordGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recordCell {
+    min-height: 96px;
+    gap: 7px;
+    padding: 12px;
+  }
+
+  .ledgerRow {
+    grid-template-columns: minmax(0, 1fr) auto 52px;
+    gap: 8px;
+    height: 32px;
+  }
+}
+
 @media (max-width: 460px) {
   .metrics {
     grid-template-columns: minmax(0, 1fr);
@@ -843,5 +1275,121 @@
 
   .metric > .bar:nth-child(4) {
     grid-column: 2 / -1;
+  }
+}
+
+@media (max-width: 400px) {
+  .live {
+    min-height: 52px;
+    gap: 6px 8px;
+    padding: 8px 10px;
+  }
+
+  .kpi {
+    height: 92px;
+    padding: 10px;
+  }
+
+  .kpiValue {
+    height: 24px;
+    margin-top: 8px;
+  }
+
+  .kpiSub {
+    margin-top: 6px;
+  }
+
+  .titleHead,
+  .compareRow,
+  .filters,
+  .toolHead,
+  .codeHead,
+  .toolTableHead,
+  .shareCard,
+  .recordCell {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .titleHead {
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+
+  .pageHead {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .summaryCell {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .chartHead,
+  .smallHead,
+  .activityHead {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .chartBody {
+    padding: 6px 8px 8px;
+  }
+
+  .activity .chartBody {
+    padding: 10px 8px;
+  }
+
+  .codeTile {
+    padding: 10px;
+  }
+
+  .codeFoot,
+  .toolTableFoot {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .toolSortBar,
+  .toolCard {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .tableHead,
+  .tableRow {
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  .tableFoot {
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  .detail {
+    height: 300px;
+  }
+
+  .detailHead {
+    padding: 10px 10px 0;
+  }
+
+  .detailStats {
+    padding: 8px 10px;
+  }
+
+  .detailBody {
+    margin: 0 10px 10px;
+  }
+
+  .toolStat {
+    padding: 10px;
+  }
+
+  .ledgerRow {
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    gap: 6px;
   }
 }

@@ -14,6 +14,7 @@ import { ModelsTab } from '@/components/tabs/ModelsTab';
 import { OverviewTab } from '@/components/tabs/OverviewTab';
 import { ProjectsTab } from '@/components/tabs/ProjectsTab';
 import { SessionsTab } from '@/components/tabs/SessionsTab';
+import { SystemTab } from '@/components/tabs/SystemTab';
 import { ToolsTab } from '@/components/tabs/ToolsTab';
 import { TrendsTab } from '@/components/tabs/TrendsTab';
 import { isCardId } from '@/lib/pricing';
@@ -28,6 +29,7 @@ const PAGE_META: Record<SectionId, { title: string; subtitle: string }> = {
   sessions: { title: 'Sessions', subtitle: 'Most expensive conversations' },
   tools: { title: 'Tools', subtitle: 'Tool calls and code output' },
   records: { title: 'Records', subtitle: 'Records, distributions and dashboard' },
+  system: { title: 'System', subtitle: 'Live CPU, GPU, memory and thermals' },
 };
 
 /**
@@ -133,6 +135,8 @@ function TabBody({ section, data, project, range, custom, onSelectProject }: Tab
       return <ToolsTab range={range} from={custom?.from} to={custom?.to} />;
     case 'records':
       return <FlexTab data={data} />;
+    case 'system':
+      return <SystemTab />;
     default:
       return null;
   }
@@ -184,6 +188,8 @@ export function DashboardView({ section }: { section: SectionId }) {
     card,
     project,
     provider,
+    // The System page monitors this machine; it must not also load /api/stats.
+    enabled: section !== 'system',
   });
 
   const maxDate = dayKey(new Date());
@@ -246,6 +252,9 @@ export function DashboardView({ section }: { section: SectionId }) {
 
   const heading = PAGE_META[section];
   const projectName = data?.projects.find((item) => item.slug === project)?.name ?? project;
+  // System polls its own endpoint; stats keep loading in the background for
+  // the other tabs, but the shared range/card/provider controls do not apply.
+  const isSystem = section === 'system';
 
   return (
     <Shell
@@ -255,27 +264,29 @@ export function DashboardView({ section }: { section: SectionId }) {
       title={heading.title}
       subtitle={heading.subtitle}
       controls={
-        <>
-          <RangeTabs
-            value={custom ? 'custom' : range}
-            onChange={selectRange}
-            onCustom={applyCustom}
-            customFrom={custom?.from}
-            customTo={custom?.to}
-            minDate={minDate}
-            maxDate={maxDate}
-          />
-          <RateCardSelect value={card} onChange={setCard} cards={data?.rateCards} />
-          <ProviderSelect
-            value={provider}
-            onChange={setProvider}
-            providers={data?.providers?.map((item) => item.provider) ?? []}
-          />
-          <LiveBadge live={data?.live ?? null} status={status} />
-        </>
+        isSystem ? null : (
+          <>
+            <RangeTabs
+              value={custom ? 'custom' : range}
+              onChange={selectRange}
+              onCustom={applyCustom}
+              customFrom={custom?.from}
+              customTo={custom?.to}
+              minDate={minDate}
+              maxDate={maxDate}
+            />
+            <RateCardSelect value={card} onChange={setCard} cards={data?.rateCards} />
+            <ProviderSelect
+              value={provider}
+              onChange={setProvider}
+              providers={data?.providers?.map((item) => item.provider) ?? []}
+            />
+            <LiveBadge live={data?.live ?? null} status={status} />
+          </>
+        )
       }
     >
-      {project !== 'all' || provider !== 'all' ? (
+      {!isSystem && (project !== 'all' || provider !== 'all') ? (
         <div className="filter-row row">
           {project !== 'all' ? (
             <button
@@ -300,7 +311,13 @@ export function DashboardView({ section }: { section: SectionId }) {
         </div>
       ) : null}
 
-      {data === null ? (
+      {isSystem ? (
+        <SystemTab />
+      ) : section === 'tools' ? (
+        // ToolsTab fetches /api/extras itself and renders its own skeleton, so
+        // it mounts immediately instead of waiting for the stats response.
+        <ToolsTab range={range} from={custom?.from} to={custom?.to} />
+      ) : data === null ? (
         status === 'error' ? (
           <section className="error" role="alert">
             <p className="eyebrow">data unavailable</p>

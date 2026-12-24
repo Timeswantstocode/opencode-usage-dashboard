@@ -187,6 +187,11 @@
     padding: 16px;
   }
 
+  .rangeBadge {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
   .intro {
     padding: 14px 16px 0;
   }
@@ -201,6 +206,32 @@
 
   .compareTitle {
     font-size: 20px;
+  }
+
+  .compareDescription {
+    font-size: 12px;
+  }
+
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 4px;
+  }
+
+  .current {
+    grid-column: auto;
+  }
+
+  .vsMark {
+    display: none;
+  }
+
+  .previous {
+    grid-column: auto;
+    overflow: visible;
+    font-size: 11px;
+    text-overflow: clip;
+    white-space: normal;
   }
 
   .value {

@@ -74,6 +74,11 @@
   outline-offset: 2px;
 }
 
+/* Phone-only sort control (select + direction); desktop uses sortable headers. */
+.sortControl {
+  display: none;
+}
+
 /* Table ------------------------------------------------------------------- */
 
 .table {
@@ -85,17 +90,19 @@
 
 .table th,
 .table td {
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--line);
 }
 
 .table th {
+  overflow: hidden;
   color: var(--muted);
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 400;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-align: left;
+  text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -138,7 +145,8 @@
   justify-content: flex-end;
   gap: 5px;
   width: 100%;
-  padding: 10px 12px;
+  min-width: 0;
+  padding: 10px 10px;
   border: 0;
   background: none;
   color: inherit;
@@ -147,6 +155,12 @@
   text-align: right;
   text-transform: inherit;
   cursor: pointer;
+}
+
+.sortButton > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sortButton:hover {
@@ -159,6 +173,7 @@
 }
 
 .sortArrow {
+  flex: none;
   color: var(--accent);
   font-size: 8px;
   line-height: 1;
@@ -211,6 +226,24 @@
   white-space: nowrap;
 }
 
+/* Muted second line under a narrow table's model name: provider/variant or variant count. */
+.modelSub {
+  display: none;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Short header labels replace long ones at narrow table widths. */
+.shortLabel {
+  display: none;
+}
+
 .variantCell {
   overflow: hidden;
 }
@@ -247,10 +280,215 @@
   white-space: nowrap;
 }
 
+/* Phone cards ------------------------------------------------------------- */
+
+.cards {
+  display: none;
+}
+
+.cardsEmpty {
+  margin: 0;
+  padding: 20px 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.card {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  min-height: 64px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-box);
+  background: var(--elem);
+  color: var(--ink);
+}
+
+.card:has(.cardButton:hover) {
+  border-color: var(--line-strong);
+}
+
+.cardHead {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 12px 0 14px;
+}
+
+.cardButton {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cardButton:active {
+  background: var(--line);
+}
+
+.cardButton:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.cardBody {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px 12px 14px;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.card .meteredBar {
+  width: 3px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.cardName {
+  min-width: 0;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cardChevron {
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.cardMeta .badge {
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.meteredTag {
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cardStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.cardStat {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardStat dt {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.cardStat dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cardSub {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.cardRate {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.cardRate::before {
+  color: var(--muted);
+  content: ' · ';
+}
+
+.cardSub > .cardRate:first-child::before {
+  content: none;
+}
+
 /* Column widths ----------------------------------------------------------- */
 
 .colProvider {
+  width: 11%;
+}
+
+.colProviders {
+  width: 9%;
+}
+
+/* The common table spells out Variants and keeps more room for token totals. */
+.commonTable .colVariant {
   width: 8%;
+}
+
+.commonTable .colTokens {
+  width: 7%;
 }
 
 .colModel {
@@ -262,11 +500,11 @@
 }
 
 .colInput {
-  width: 7%;
+  width: 6%;
 }
 
 .colOutput {
-  width: 7%;
+  width: 6%;
 }
 
 .colReasoning {
@@ -278,26 +516,46 @@
 }
 
 .colTokens {
-  width: 7%;
+  width: 6%;
 }
 
 .colShare {
-  width: 7%;
+  width: 6%;
 }
 
 .colCost {
-  width: 8%;
+  width: 9%;
 }
 
 .colRate {
   width: 6%;
 }
 
+/* Provider table keeps its equal columns on desktop; container blocks set
+   widths when columns are hidden. `auto` keeps CSS Modules exporting the names. */
+.colProvName,
+.colProvTokens,
+.colProvMessages,
+.colProvModels,
+.colProvShare,
+.colProvCost,
+.colProvRate {
+  width: auto;
+}
+
 /* Responsive -------------------------------------------------------------- */
 
-@container (max-width: 1000px) {
+@container (max-width: 1100px) {
   .hideNarrow {
     display: none;
+  }
+
+  .wideLabel {
+    display: none;
+  }
+
+  .shortLabel {
+    display: inline;
   }
 
   .header {
@@ -306,47 +564,144 @@
 
   .table th,
   .table td {
-    padding: 10px;
+    padding: 10px 8px;
+  }
+
+  .table th {
+    letter-spacing: 0.06em;
   }
 
   .sortButton {
-    padding: 10px;
+    padding: 10px 8px;
   }
 
-  .colModel {
-    width: 35%;
+  .modelLine {
+    align-items: flex-start;
   }
 
-  .colInput {
+  .modelLine .meteredBar {
+    margin-top: 3px;
+  }
+
+  .modelName {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .modelSub {
+    display: block;
+  }
+
+  /* Model table: Model, Input, Output, Reas., Cache, Tokens, Share, Cost, $/M */
+  .modelTable .colModel {
+    width: 28%;
+  }
+
+  .modelTable .colInput {
     width: 7%;
   }
 
-  .colOutput {
+  .modelTable .colOutput {
     width: 7%;
   }
 
-  .colReasoning {
+  .modelTable .colReasoning {
     width: 8%;
   }
 
-  .colCache {
+  .modelTable .colCache {
+    width: 9%;
+  }
+
+  .modelTable .colTokens {
+    width: 9%;
+  }
+
+  .modelTable .colShare {
+    width: 7%;
+  }
+
+  .modelTable .colCost {
+    width: 18%;
+  }
+
+  .modelTable .colRate {
+    width: 7%;
+  }
+
+  /* Common table: Model, Prov., Input, Output, Reas., Cache, Tokens, Share, Cost, $/M */
+  .commonTable .colModel {
+    width: 22%;
+  }
+
+  .commonTable .colProviders {
+    width: 7%;
+  }
+
+  .commonTable .colInput {
+    width: 7%;
+  }
+
+  .commonTable .colOutput {
+    width: 7%;
+  }
+
+  .commonTable .colReasoning {
+    width: 7%;
+  }
+
+  .commonTable .colCache {
+    width: 7%;
+  }
+
+  .commonTable .colTokens {
+    width: 9%;
+  }
+
+  .commonTable .colShare {
+    width: 8%;
+  }
+
+  .commonTable .colCost {
+    width: 18%;
+  }
+
+  .commonTable .colRate {
+    width: 8%;
+  }
+
+  /* Provider table keeps all seven columns until the narrow breakpoint. */
+  .providerTable .colProvName {
+    width: 26%;
+  }
+
+  .providerTable .colProvTokens {
+    width: 13%;
+  }
+
+  .providerTable .colProvMessages {
+    width: 12%;
+  }
+
+  .providerTable .colProvModels {
     width: 10%;
   }
 
-  .colTokens {
-    width: 8%;
+  .providerTable .colProvShare {
+    width: 11%;
   }
 
-  .colShare {
-    width: 8%;
+  .providerTable .colProvCost {
+    width: 17%;
   }
 
-  .colCost {
-    width: 10%;
-  }
-
-  .colRate {
-    width: 7%;
+  .providerTable .colProvRate {
+    width: 11%;
   }
 }
 
@@ -355,75 +710,228 @@
     display: none;
   }
 
-  .colModel {
-    width: 35%;
-  }
-
-  .colInput {
-    width: 9%;
-  }
-
-  .colOutput {
-    width: 9%;
-  }
-
-  .colCache {
-    width: 12%;
-  }
-
-  .colTokens {
-    width: 9%;
-  }
-
-  .colShare {
-    width: 8%;
-  }
-
-  .colCost {
-    width: 10%;
-  }
-
-  .colRate {
-    width: 8%;
-  }
-}
-
-@container (max-width: 720px) {
   .hideXs {
     display: none;
   }
 
   .table th,
   .table td {
+    padding: 10px 8px;
+  }
+
+  /* Only model/provider, tokens, share, cost and $/M remain here. */
+  .modelTable .colModel {
+    width: 37%;
+  }
+
+  .modelTable .colTokens {
+    width: 15%;
+  }
+
+  .modelTable .colShare {
+    width: 12%;
+  }
+
+  .modelTable .colCost {
+    width: 25%;
+  }
+
+  .modelTable .colRate {
+    width: 11%;
+  }
+
+  .commonTable .colModel {
+    width: 31%;
+  }
+
+  .commonTable .colProviders {
+    width: 8%;
+  }
+
+  .commonTable .colTokens {
+    width: 14%;
+  }
+
+  .commonTable .colShare {
+    width: 12%;
+  }
+
+  .commonTable .colCost {
+    width: 25%;
+  }
+
+  .commonTable .colRate {
+    width: 10%;
+  }
+
+  .providerTable .colProvName {
+    width: 37%;
+  }
+
+  .providerTable .colProvTokens {
+    width: 15%;
+  }
+
+  .providerTable .colProvShare {
+    width: 12%;
+  }
+
+  .providerTable .colProvCost {
+    width: 25%;
+  }
+
+  .providerTable .colProvRate {
+    width: 11%;
+  }
+
+  /* Tablets get the same comfortable touch targets as phones. */
+  .toggle {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .tabButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 8px;
+    line-height: 1.2;
+  }
+}
+
+@container (max-width: 720px) {
+  .table th,
+  .table td {
     padding: 10px 6px;
   }
 
   .sortButton {
-    padding: 10px 6px;
+    gap: 3px;
+    padding: 10px 4px;
   }
 
-  .colModel {
-    width: 32%;
-  }
-
-  .colTokens {
-    width: 17%;
-  }
-
-  .colShare {
-    width: 17%;
-  }
-
-  .colCost {
-    width: 18%;
-  }
-
-  .colRate {
-    width: 16%;
+  .sortArrow {
+    font-size: 7px;
   }
 
   .modelName {
     font-size: 13px;
+  }
+}
+
+/* Phone layout: cards replace the dense tables; header controls stack and wrap. */
+@container (max-width: 640px) {
+  .desktopOnly {
+    display: none;
+  }
+
+  .cards {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .header {
+    padding: 14px 12px;
+  }
+
+  .headerRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .explainer {
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .toggle {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toggleLabel {
+    flex-basis: 100%;
+    font-size: 10px;
+  }
+
+  .tabButton {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--elem);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .tabButton.tabOn {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .sortControl {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sortLabel {
+    flex: none;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .sortSelect {
+    flex: 1 1 90px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--elem);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 16px;
+  }
+
+  .sortDir {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--elem);
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .sortSelect:hover,
+  .sortDir:hover {
+    border-color: var(--line-strong);
+  }
+
+  .sortSelect:focus-visible,
+  .sortDir:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 

@@ -85,3 +85,61 @@
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
+
+/* Tablet touch sizing ----------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .trigger {
+    min-height: 44px;
+    padding: 0 8px;
+  }
+
+  .list {
+    max-width: calc(100vw - 32px);
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .bar {
+    flex: none;
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .trigger {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .trigger:hover {
+    border-color: var(--line-strong);
+  }
+
+  .list {
+    right: 0;
+    width: min(260px, calc(100vw - 32px));
+    min-width: 0;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+}

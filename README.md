@@ -17,9 +17,9 @@
 
 </div>
 
-OpenCode Usage Dashboard is a local, read-only dashboard for [OpenCode](https://opencode.ai). It reads the SQLite database OpenCode already keeps on your machine and turns assistant-message token counts into seven pages of live usage and estimated cost: Overview, Trends, Projects, Models, Sessions, Tools, and Records.
+OpenCode Usage Dashboard is a local, read-only dashboard for [OpenCode](https://opencode.ai). It reads the SQLite database OpenCode already keeps on your machine and turns assistant-message token counts into eight pages of live usage and estimated cost: Overview, Trends, Projects, Models, Sessions, Tools, Records, and System.
 
-Everything runs on localhost. Nothing is uploaded, there is no account and no telemetry, and the source database is never written to. A small sidecar cache keeps the pages fast without touching the original file on every request.
+Everything runs on localhost unless you start it with network mode, which also lets devices on your Wi-Fi reach it. Nothing is uploaded, there is no account and no telemetry, and the source database is never written to. A small sidecar cache keeps the pages fast without touching the original file on every request.
 
 <a name="agent-setup"></a>
 ## 🤖 Set it up with your agent
@@ -158,6 +158,8 @@ Open <http://localhost:4321>. The first request backfills the sidecar cache — 
 
 On Windows, run `start.cmd`. On macOS or Linux, run `./start.sh`. Both check Node, install dependencies when `node_modules` is missing, print the URL, and start the dev server.
 
+To open the dashboard from your phone on the same Wi-Fi, run `start.cmd network` on Windows or `./start.sh network` on macOS or Linux (or pass `--network`). The script binds to all interfaces, prints the LAN URLs to open on your phone, and still opens `http://localhost:4321` on this machine. The printed list skips likely-virtual adapters (Hyper-V/vEthernet, WSL, Docker, VirtualBox, VMware, Tailscale, ZeroTier, WireGuard, TUN/TAP, Bluetooth, Npcap) and falls back to listing every adapter when none remain. The **System** page shows the PC's live CPU, GPU, RAM and temperature stats on desktop and, in network mode, on your phone too. Manual equivalent: `DASHBOARD_NETWORK=1 pnpm dev -- -H 0.0.0.0` (PowerShell: `$env:DASHBOARD_NETWORK=1; pnpm dev -- -H 0.0.0.0`).
+
 Using npm instead: `npm install` and `npm run dev`.
 
 <a name="features"></a>
@@ -172,6 +174,7 @@ Using npm instead: `npm install` and `npm run dev`.
 | **Sessions** | The 300 heaviest sessions in the range, with span, messages, cost, project, agent, and a subagent marker. Open one for its own token and tool detail. | Audit the most expensive conversations without reading their transcripts. |
 | **Tools** | Tool-call counts by tool, error rate, and the token volume of the messages that issued them; code output stats for the selected range. | See which tools are noisy, failing, or producing the most code. |
 | **Records** | High-water marks, streaks, peak hours, distributions, the full metric ledger, and the share card. | Find your best days and export a summary worth posting. |
+| **System** | Live host monitor for the machine running the dashboard: CPU usage and temperature, GPU usage/temperature/VRAM/power, RAM usage, host details, and short history charts. Auto-detects NVIDIA, AMD and Intel GPUs on Windows, Linux and macOS, and degrades gracefully when a sensor or GPU is unavailable. | Watch the PC's live stats from your phone or desktop. |
 
 Charts and figures carry hover tooltips with the exact numbers. The Records page downloads a **1200×630 PNG share card** and a **1080×1350 (4:5) Instagram card**.
 
@@ -220,7 +223,7 @@ Built-in rates cover the models the dashboard knows about. To correct or add a r
 <a name="privacy"></a>
 ## Privacy
 
-Everything stays on your machine. The source database is opened read-only (`pragma query_only = 1`), and the cache stores token counts and session metadata — never prompts, message text, code, or tool output. There is no telemetry and no outbound request. Read the full note in [docs/PRIVACY.md](docs/PRIVACY.md).
+Everything stays on your machine — and is only reachable from your local Wi-Fi when started with network mode. The source database is opened read-only (`pragma query_only = 1`), and the cache stores token counts and session metadata — never prompts, message text, code, or tool output. There is no telemetry and no outbound request. Read the full note in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 Local and git-ignored:
 
@@ -238,6 +241,7 @@ The database is auto-detected at `~/.local/share/opencode/opencode.db`, or `%LOC
 | `TZ_OFFSET_MINUTES` | Machine offset | Minutes east of UTC used to bucket days and hours. |
 | `TZ_LABEL` | `LOCAL` | Short label displayed beside the clock. |
 | `NEXT_DEV_INDICATORS` | off | Set to 1 to show the Next.js dev-tools bubble. |
+| `DASHBOARD_NETWORK` | off | Set to 1 to allow LAN origins in dev (set by `start.cmd network` / `./start.sh network`). |
 | Port | `4321` | `pnpm dev -- -p 4322` to use another port. |
 
 ## Troubleshooting
@@ -246,6 +250,7 @@ The database is auto-detected at `~/.local/share/opencode/opencode.db`, or `%LOC
 | --- | --- |
 | Database not found | Confirm OpenCode has created `opencode.db`, or set `OPENCODE_DB` to its absolute path. The dashboard never creates, migrates, or repairs it. |
 | Port 4321 is busy | `start.cmd` and `./start.sh` detect this and offer to start on 4322 — answer `Y` and open <http://localhost:4322>. For a manual run, use `pnpm dev -- -p 4322`. |
+| Phone cannot connect in network mode | Check that the phone is on the same Wi-Fi, that Windows Firewall (or your OS firewall) allows Node on a **Private** network, and that your router/AP does not isolate clients. Open the exact `http://<ip>:<port>` URL the script printed, including the port (4322 when 4321 was busy). The printed list skips likely-virtual adapters (Hyper-V/WSL/Docker/VPN); if it skips the adapter you need, start with `DASHBOARD_NETWORK=1 pnpm dev -- -H 0.0.0.0` and open `http://<ip>:<port>` yourself. |
 | Data looks stale or the cache is corrupt | Stop the server, delete `.data/usage.db` and its `-wal`/`-shm` siblings, then start again or run `pnpm backfill`. |
 | `node:sqlite` is unavailable | Node is older than 24 or built without SQLite. Install Node 24+, then check with `node -e "require('node:sqlite')"`. |
 | Unknown models show `$0` | In Metered mode that is expected. Add a `models` entry in `pricing.local.json`, or switch to Estimated so unmatched models use the fallback rate. |

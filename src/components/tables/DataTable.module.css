@@ -10,3 +10,10 @@
   letter-spacing: 0.02em;
   text-align: left;
 }
+
+@media (max-width: 640px) {
+  .empty.empty {
+    padding: 20px 12px;
+    font-size: 12px;
+  }
+}

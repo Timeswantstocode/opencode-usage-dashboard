@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { HourlyPoint } from '@/lib/types';
 import { formatNumber, formatPercent, formatTokens } from '@/lib/format';
 import s from './HourOfDay.module.css';
@@ -30,6 +30,7 @@ export function HourOfDay({ hourly, label }: { hourly: HourlyPoint[]; label: str
 
   const hasData = total > 0;
   const max = sums[peak];
+  const [selected, setSelected] = useState<number | null>(null);
 
   return (
     <section className={s.panel} aria-labelledby="hour-of-day-title">
@@ -46,53 +47,65 @@ export function HourOfDay({ hourly, label }: { hourly: HourlyPoint[]; label: str
           <p className={s.empty}>No hourly activity.</p>
         ) : (
           <>
-            <div
-              className={s.chart}
-              role="img"
-              aria-label={`Tokens by hour of day. Peak ${hourLabel(peak)} with ${formatNumber(
-                sums[peak],
-              )} tokens, ${formatPercent(peakShare)} of all tokens.`}
-            >
-              {HOURS.map((hour) => {
-                const isPeak = hour === peak;
-                // The single label is wider than one column; at the first and
-                // last hours it would clip on the panel edge, so it hangs
-                // inward from the column instead of centring on it.
-                const edge = !isPeak ? '' : peak < 3 ? s.peakStart : peak >= 21 ? s.peakEnd : '';
-                return (
-                  <div
-                    className={edge ? `${s.col} ${edge}` : s.col}
-                    key={hour}
-                    tabIndex={0}
-                    data-tip={`${hourRange(hour)}\n${formatNumber(sums[hour])} tokens · ${formatPercent(
-                      total > 0 ? sums[hour] / total : 0,
-                    )} of total`}
-                  >
-                    <span
-                      className={isPeak ? `${s.value} ${s.valuePeak}` : s.value}
-                      aria-hidden="true"
+            <p className={s.hint}>Swipe sideways for all 24 hours →</p>
+            <div className={s.scroller}>
+              <div
+                className={s.chart}
+                role="img"
+                aria-label={`Tokens by hour of day. Peak ${hourLabel(peak)} with ${formatNumber(
+                  sums[peak],
+                )} tokens, ${formatPercent(peakShare)} of all tokens.`}
+              >
+                {HOURS.map((hour) => {
+                  const isPeak = hour === peak;
+                  // The single label is wider than one column; at the first and
+                  // last hours it would clip on the panel edge, so it hangs
+                  // inward from the column instead of centring on it.
+                  const edge = !isPeak ? '' : peak < 3 ? s.peakStart : peak >= 21 ? s.peakEnd : '';
+                  return (
+                    <div
+                      className={edge ? `${s.col} ${edge}` : s.col}
+                      key={hour}
+                      tabIndex={0}
+                      onClick={() => setSelected(hour)}
+                      onFocus={() => setSelected(hour)}
+                      data-tip={`${hourRange(hour)}\n${formatNumber(sums[hour])} tokens · ${formatPercent(
+                        total > 0 ? sums[hour] / total : 0,
+                      )} of total`}
                     >
-                      {isPeak ? formatTokens(sums[hour]) : ''}
-                    </span>
-                    <span className={s.track}>
-                      {sums[hour] > 0 ? (
-                        <span
-                          className={isPeak ? `${s.bar} ${s.peak}` : s.bar}
-                          style={{ height: `${(sums[hour] / max) * 100}%` }}
-                        />
-                      ) : null}
-                    </span>
-                  </div>
-                );
-              })}
+                      <span
+                        className={isPeak ? `${s.value} ${s.valuePeak}` : s.value}
+                        aria-hidden="true"
+                      >
+                        {isPeak ? formatTokens(sums[hour]) : ''}
+                      </span>
+                      <span className={s.track}>
+                        {sums[hour] > 0 ? (
+                          <span
+                            className={isPeak ? `${s.bar} ${s.peak}` : s.bar}
+                            style={{ height: `${(sums[hour] / max) * 100}%` }}
+                          />
+                        ) : null}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className={s.axis} aria-hidden="true">
+                {HOURS.filter((hour) => hour % 3 === 0).map((hour) => (
+                  <span key={hour} style={{ gridColumn: hour + 1 }}>
+                    {String(hour).padStart(2, '0')}
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className={s.axis} aria-hidden="true">
-              {HOURS.filter((hour) => hour % 3 === 0).map((hour) => (
-                <span key={hour} style={{ gridColumn: hour + 1 }}>
-                  {String(hour).padStart(2, '0')}
-                </span>
-              ))}
-            </div>
+            {selected !== null ? (
+              <p className={s.readout} aria-live="polite">
+                <span className={s.readoutRange}>{hourRange(selected)}</span>
+                <span>{formatNumber(sums[selected])} tokens</span>
+                <span>{formatPercent(total > 0 ? sums[selected] / total : 0)} of total</span>
+              </p>
+            ) : null}
           </>
         )}
       </div>

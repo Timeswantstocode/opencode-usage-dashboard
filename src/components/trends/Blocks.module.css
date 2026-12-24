@@ -169,11 +169,17 @@
 
 @media (max-width: 760px) {
   .head {
+    align-items: flex-start;
     padding: 16px;
   }
 
   .title {
     font-size: 21px;
+  }
+
+  .note {
+    letter-spacing: 0.06em;
+    white-space: normal;
   }
 
   .chart {
@@ -188,7 +194,43 @@
     padding: 16px;
   }
 
+  .calloutWindow,
+  .calloutNums {
+    font-size: 12px;
+  }
+
+  .empty {
+    padding: 28px 16px;
+    font-size: 12px;
+  }
+
   .footnote {
     padding: 8px 16px 12px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 400px) {
+  .chart {
+    gap: 4px;
+    padding: 14px 12px 4px;
+  }
+
+  .amount,
+  .window {
+    letter-spacing: 0;
+  }
+
+  .window {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .callout {
+    padding: 14px 12px 16px;
+  }
+
+  .footnote {
+    padding: 8px 12px 12px;
   }
 }

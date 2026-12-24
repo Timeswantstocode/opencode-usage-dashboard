@@ -168,6 +168,7 @@
 
 @media (max-width: 760px) {
   .head {
+    align-items: flex-start;
     padding: 16px;
   }
 
@@ -175,7 +176,13 @@
     font-size: 21px;
   }
 
+  .note {
+    letter-spacing: 0.06em;
+    white-space: normal;
+  }
+
   .stat {
+    min-width: 0;
     padding: 12px 10px 12px 16px;
   }
 
@@ -183,16 +190,78 @@
     padding-left: 10px;
   }
 
+  .statValue {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 16px;
+    text-overflow: ellipsis;
+  }
+
   .list {
     padding: 16px 16px 8px;
   }
 
   .item {
-    grid-template-columns: 54px minmax(0, 1fr) 36px 54px;
+    grid-template-columns: 52px minmax(0, 1fr) 44px 48px;
     gap: 8px;
+  }
+
+  .count {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .share {
+    font-size: 10px;
+  }
+
+  .empty {
+    padding: 28px 16px;
+    font-size: 12px;
   }
 
   .footnote {
     padding: 8px 16px 12px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 400px) {
+  .stat {
+    gap: 4px;
+    padding: 10px 6px 10px 12px;
+  }
+
+  .stat:last-child {
+    padding-left: 6px;
+  }
+
+  .statLabel {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+
+  .statValue {
+    font-size: 15px;
+  }
+
+  .list {
+    padding: 14px 12px 6px;
+  }
+
+  .item {
+    grid-template-columns: 50px minmax(0, 1fr) 42px 46px;
+    gap: 8px 6px;
+  }
+
+  .bucket {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
+  .footnote {
+    padding: 8px 12px 12px;
   }
 }

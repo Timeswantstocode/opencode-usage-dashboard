@@ -359,7 +359,7 @@
 }
 
 .colProject {
-  width: 35%;
+  width: 33%;
 }
 
 .colTokens {
@@ -367,7 +367,7 @@
 }
 
 .colCost {
-  width: 10%;
+  width: 12%;
 }
 
 .colSessions {
@@ -494,6 +494,163 @@
   opacity: 0.35;
 }
 
+/* Mobile project cards (replaces the table at <=640px) -------------------- */
+
+.cardList {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cardList > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.cardEmpty {
+  padding: 16px 14px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.card {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px 14px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover,
+.card:focus-visible {
+  background: var(--elem);
+}
+
+.card:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.card.active {
+  background: var(--elem);
+  border-left-color: var(--accent);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cardRank {
+  flex: none;
+  min-width: 14px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cardName {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+
+.cardBadge {
+  flex: none;
+  align-self: center;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-control);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.cardStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cardStat {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardLabel {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.cardValue {
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cardBar {
+  display: block;
+  height: 4px;
+  margin-top: 10px;
+  background: var(--line);
+}
+
+.cardBarFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.card.root .cardName {
+  color: var(--muted);
+}
+
+.card.root .cardBarFill {
+  background: var(--muted);
+  opacity: 0.35;
+}
+
 /* Responsive -------------------------------------------------------------- */
 
 @container (max-width: 900px) {
@@ -501,12 +658,32 @@
     display: none;
   }
 
+  .rankCol {
+    width: 6%;
+  }
+
   .colProject {
-    width: 43%;
+    width: 38%;
+  }
+
+  .colTokens {
+    width: 11%;
+  }
+
+  .colCost {
+    width: 14%;
   }
 
   .colSessions {
+    width: 9%;
+  }
+
+  .colShare {
     width: 10%;
+  }
+
+  .colLastUsed {
+    width: 12%;
   }
 
   .header {
@@ -551,20 +728,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .rankCol {
+    width: 6%;
+  }
+
   .colProject {
-    width: 56%;
+    width: 48%;
   }
 
   .colTokens {
-    width: 13%;
+    width: 14%;
   }
 
   .colCost {
-    width: 13%;
+    width: 18%;
   }
 
   .colShare {
-    width: 12%;
+    width: 14%;
   }
 
   .table th,
@@ -579,64 +760,21 @@
   }
 }
 
-@container (max-width: 500px) {
-  .rankCol,
-  .rank {
+@container (max-width: 640px) {
+  .table {
     display: none;
   }
 
-  .detail {
-    padding: 12px 10px 14px;
-  }
-
-  .detailName {
-    font-size: 20px;
-  }
-
-  .statValue {
-    font-size: 15px;
-  }
-
-  .clearButton {
-    padding: 6px 9px;
-    font-size: 8px;
-  }
-
-  .table td:first-child,
-  .table th:first-child {
-    padding-left: 8px;
-    border-left: 0;
-  }
-
-  .active .projectCell {
-    padding-left: 6px;
-    border-left: 2px solid var(--accent);
-  }
-
-  .colTokens {
-    width: 18%;
-  }
-
-  .colCost {
-    width: 20%;
-  }
-
-  .colShare {
-    width: 16%;
-  }
-
-  .colProject {
-    width: 46%;
-  }
-
-  .table th,
-  .table td {
-    padding-right: 6px;
-    padding-left: 6px;
+  .cardList {
+    display: block;
   }
 
   .strip {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stripItem {
+    padding: 12px 14px 14px;
   }
 
   .stripItem + .stripItem {
@@ -644,16 +782,135 @@
     border-left: 0;
   }
 
+  .stripLabel {
+    font-size: 10px;
+  }
+
   .stripValue {
-    font-size: 16px;
-  }
-
-  .projectName {
+    flex-wrap: wrap;
+    gap: 4px 8px;
     font-size: 17px;
+    white-space: normal;
   }
 
-  .bar {
-    max-width: 150px;
+  .stripName {
+    overflow: visible;
+    font-size: 17px;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .stripShare {
+    font-size: 12px;
+  }
+
+  .header {
+    padding: 14px;
+  }
+
+  .explainer {
+    font-size: 12px;
+  }
+
+  .detail {
+    gap: 12px;
+    padding: 14px 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .detailHead {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+
+  .detailTitle {
+    flex: 1 1 170px;
+  }
+
+  .detailEyebrow {
+    font-size: 10px;
+  }
+
+  .detailName {
+    overflow: visible;
+    font-size: 22px;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .clearButton {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 10px;
+  }
+
+  .detailStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .statCell {
+    padding: 10px 12px 12px;
+  }
+
+  .statLabel {
+    overflow: visible;
+    font-size: 10px;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .statValue {
+    overflow: visible;
+    font-size: 16px;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .detailStats .statCell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .detailBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .stripBox,
+  .modelsBox {
+    padding: 12px;
+  }
+
+  .boxLabel {
+    font-size: 10px;
+  }
+
+  .stripChart {
+    gap: 2px;
+  }
+
+  .stripDates {
+    font-size: 10px;
+  }
+
+  .modelRow {
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .modelName {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .emptyNote,
+  .detailHint {
+    font-size: 12px;
   }
 }
 

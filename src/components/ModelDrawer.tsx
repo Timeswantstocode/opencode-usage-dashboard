@@ -91,9 +91,12 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
     restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
+    const previousRootOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousRootOverflow;
       const restore = restoreRef.current;
       if (restore?.isConnected) restore.focus();
     };
@@ -204,9 +207,9 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
             </h2>
             {detail ? (
               <p className={styles.meta}>
-                <span>{formatNumber(detail.messages)} messages</span>
+                <span>{formatNumber(detail.messages)} {detail.messages === 1 ? 'message' : 'messages'}</span>
                 <span aria-hidden="true"> · </span>
-                <span>{formatNumber(detail.sessions)} sessions</span>
+                <span>{formatNumber(detail.sessions)} {detail.sessions === 1 ? 'session' : 'sessions'}</span>
                 <span aria-hidden="true"> · </span>
                 <span>{formatLocal(Date.parse(detail.endedAt))}</span>
               </p>

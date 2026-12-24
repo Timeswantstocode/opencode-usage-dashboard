@@ -243,6 +243,14 @@
   text-align: center;
 }
 
+/* Mobile-only sort controls and card list; hidden on desktop. */
+
+.mobileSort,
+.cards,
+.cardsTotal {
+  display: none;
+}
+
 /* Column widths ------------------------------------------------------------ */
 
 .colTool {
@@ -268,6 +276,8 @@
 
   .input {
     width: 100%;
+    height: 40px;
+    font-size: 16px;
   }
 
   .search {
@@ -298,5 +308,198 @@
 
   .footer {
     padding: 10px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .head {
+    align-items: flex-start;
+    gap: 10px 12px;
+    padding: 12px 14px;
+  }
+
+  .head > div {
+    min-width: 0;
+  }
+
+  .eyebrow {
+    line-height: 1.6;
+  }
+
+  .note {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .scroll {
+    display: none;
+  }
+
+  .mobileSort {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sortField {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .sortSelect {
+    width: 100%;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: var(--elem);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 16px;
+  }
+
+  .sortDir {
+    flex: none;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: var(--elem);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .sortDir:hover {
+    border-color: var(--accent);
+    color: var(--ivory);
+  }
+
+  .sortSelect:focus-visible,
+  .sortDir:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .cards {
+    display: block;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .emptyCard {
+    padding: 24px 14px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cards .card:last-child {
+    border-bottom: 0;
+  }
+
+  .cardName {
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .cardStats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 0;
+  }
+
+  .cardStat {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cardRate {
+    grid-column: 1 / -1;
+  }
+
+  .cardLabel {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .cardValue {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .cardRate .rateHot {
+    color: var(--red);
+  }
+
+  .cardRate .bar {
+    display: block;
+    width: 100%;
+    height: 3px;
+    margin: 6px 0 0;
+  }
+
+  .cardsTotal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+  }
+
+  .cardsTotalLabel {
+    color: var(--ivory);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .footer {
+    gap: 4px 12px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+  }
+
+  .footerShell {
+    overflow-wrap: anywhere;
   }
 }

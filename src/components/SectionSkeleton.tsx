@@ -227,7 +227,7 @@ function SessionsSkeleton() {
         </div>
         <div className={s.field}>
           <Bar height={9} width={48} />
-          <span className={s.input} style={{ width: 180 }} />
+          <span className={`${s.input} ${s.inputNarrow}`} />
         </div>
       </div>
       <TableRows rows={10} density="sessions" footer />
@@ -257,24 +257,96 @@ function ToolsSkeleton() {
         </div>
       </div>
 
-      <div className={s.toolsSplit}>
-        <div className={`${s.panel} ${s.toolPanel}`}>
-          <div className={s.toolPanelHead}>
-            <Bar height={9} width={88} />
-            <Bar height={8} width={156} />
-          </div>
-          <div className={s.chartBody}>
-            <span className={s.chartShape} />
-          </div>
+      <div className={s.panel}>
+        <div className={s.codeHead}>
+          <span className={s.titleLines}>
+            <Bar height={10} width={72} />
+            <Bar height={8} width={164} />
+          </span>
+          <Bar height={8} width={220} />
         </div>
-        <div className={`${s.panel} ${s.toolPanel}`}>
-          <div className={s.toolPanelHead}>
-            <Bar height={9} width={92} />
-            <Bar height={8} width={196} />
-          </div>
-          <div className={s.chartBody}>
-            <span className={s.chartShape} />
-          </div>
+        <div className={s.codeTiles}>
+          {Array.from({ length: 4 }, (_, cell) => (
+            <div className={s.codeTile} key={cell}>
+              <Bar height={9} width="54%" />
+              <Bar height={34} width="62%" />
+            </div>
+          ))}
+        </div>
+        <div className={s.codeFoot}>
+          <Bar height={8} width={112} />
+          <Bar height={8} width={104} />
+          <Bar height={8} width={164} />
+        </div>
+      </div>
+
+      <div className={s.panel}>
+        <div className={s.toolTableHead}>
+          <span className={s.titleLines}>
+            <Bar height={9} width={94} />
+            <Bar height={8} width={220} />
+          </span>
+          <span className={s.toolFilter} />
+        </div>
+        <div className={s.toolCols}>
+          <Bar height={8} width="62%" />
+          <Bar height={8} width="58%" />
+          <Bar height={8} width="58%" />
+          <Bar height={8} width="62%" />
+          <Bar height={8} width="52%" />
+          <Bar height={8} width="56%" />
+        </div>
+        <div className={s.toolRows}>
+          {Array.from({ length: 10 }, (_, row) => (
+            <div className={s.toolRow} key={row}>
+              <Bar height={11} width={`${72 - (row % 4) * 10}%`} />
+              <Bar height={8} width="56%" />
+              <Bar height={8} width="48%" />
+              <Bar height={8} width="62%" />
+              <Bar height={8} width="50%" />
+              <Bar height={8} width="54%" />
+            </div>
+          ))}
+        </div>
+        <div className={s.toolSortBar}>
+          <Bar height={40} width="60%" />
+          <Bar height={40} width="32%" />
+        </div>
+        <div className={s.toolCards}>
+          {Array.from({ length: 6 }, (_, card) => (
+            <div className={s.toolCard} key={card}>
+              <Bar height={13} width={`${64 - (card % 3) * 12}%`} />
+              <div className={s.toolCardStats}>
+                <span className={s.toolCardStat}>
+                  <Bar height={8} width="46%" />
+                  <Bar height={10} width="58%" />
+                </span>
+                <span className={s.toolCardStat}>
+                  <Bar height={8} width="46%" />
+                  <Bar height={10} width="48%" />
+                </span>
+              </div>
+              <div className={s.toolCardRate}>
+                <Bar height={8} width="34%" />
+                <Bar height={10} width="42%" />
+                <Bar height={3} width="100%" />
+              </div>
+              <div className={s.toolCardStats}>
+                <span className={s.toolCardStat}>
+                  <Bar height={8} width="34%" />
+                  <Bar height={10} width="42%" />
+                </span>
+                <span className={s.toolCardStat}>
+                  <Bar height={8} width="34%" />
+                  <Bar height={10} width="40%" />
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className={s.toolTableFoot}>
+          <Bar height={8} width={116} />
+          <Bar height={8} width={148} />
         </div>
       </div>
     </>
@@ -325,6 +397,7 @@ export function SectionSkeleton({ section }: { section: SectionId }) {
   return (
     <div
       className={records ? `${s.root} ${s.recordsRoot}` : s.root}
+      role="status"
       aria-busy="true"
       aria-label="Loading usage data"
     >

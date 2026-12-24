@@ -230,7 +230,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .card {
     /* Stacked heroes need their natural height; a locked 1200/630 ratio
        would clip them on a 390px phone. */
@@ -247,6 +247,10 @@
     gap: 10px;
   }
 
+  .metricLabel {
+    font-size: 10px;
+  }
+
   .metricValue {
     font-size: 22px;
   }
@@ -260,11 +264,14 @@
   .actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     gap: 8px;
   }
 
   .button {
     width: 100%;
+    min-height: 40px;
+    font-size: 11px;
   }
 
   /* Three actions: the Instagram export takes the full second row. */
@@ -275,5 +282,39 @@
   .status {
     grid-column: 1 / -1;
     min-height: 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .kicker {
+    font-size: 10px;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .footer {
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 430px) {
+  .card {
+    padding: 16px;
+  }
+
+  .hero {
+    padding: 12px 14px;
+  }
+
+  .stripBox {
+    padding: 8px;
+  }
+
+  .strip {
+    gap: 1px;
   }
 }

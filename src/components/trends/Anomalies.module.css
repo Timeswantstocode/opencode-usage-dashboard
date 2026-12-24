@@ -92,6 +92,14 @@
   line-height: 1.2;
 }
 
+.tableScroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
 .table {
   width: 100%;
   border-spacing: 0;
@@ -224,11 +232,17 @@
 
 @media (max-width: 760px) {
   .head {
+    align-items: flex-start;
     padding: 16px;
   }
 
   .title {
     font-size: 21px;
+  }
+
+  .note {
+    letter-spacing: 0.06em;
+    white-space: normal;
   }
 
   .stat {
@@ -239,17 +253,87 @@
     padding-left: 12px;
   }
 
+  .stat dd {
+    font-size: 16px;
+  }
+
+  .table th {
+    padding: 8px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
   .table th:first-child,
   .table td:first-child {
-    padding-left: 16px;
+    padding-left: 12px;
   }
 
   .table th:last-child,
   .table td:last-child {
-    padding-right: 16px;
+    padding-right: 12px;
+  }
+
+  .table td,
+  .table tbody th {
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  .table tbody th {
+    padding-left: 12px;
+  }
+
+  .tokens {
+    font-size: 10px;
+  }
+
+  .z {
+    font-size: 11px;
+  }
+
+  .quiet {
+    padding: 24px 16px;
+    font-size: 12px;
+  }
+
+  .empty {
+    padding: 24px 16px;
+    font-size: 12px;
   }
 
   .footnote {
     padding: 10px 16px 12px;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+}
+
+@media (max-width: 400px) {
+  .stat {
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 6px 10px 12px;
+  }
+
+  .stat:last-child {
+    padding-left: 6px;
+  }
+
+  .stat dt {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+
+  .stat dd {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    letter-spacing: -0.03em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .signal {
+    letter-spacing: 0.02em;
   }
 }

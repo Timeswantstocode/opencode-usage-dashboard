@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { CalendarDay, DailyPoint } from '@/lib/types';
 import { formatNumber, formatTokens, formatUsd } from '@/lib/format';
@@ -53,6 +53,7 @@ export function Calendar365({
   const [metric, setMetric] = useState<'tokens' | 'cost'>('tokens');
   const [active, setActive] = useState(Math.max(0, days.length - 1));
   const gridRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
 
   const sessionsByDay = useMemo(() => {
     const map = new Map<string, number>();
@@ -124,11 +125,23 @@ export function Calendar365({
 
   const hasData = activity.activeDays > 0;
 
+  // Phones open the year at the latest weeks so today's selected cell is on screen.
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || !hasData) return;
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      frame.scrollLeft = frame.scrollWidth - frame.clientWidth;
+    }
+  }, [hasData, weeks.length]);
+
   // The grid's `date` keys and these bounds are both local `YYYY-MM-DD`, so a
   // plain string compare decides whether a day sits inside the selected
   // window. The calendar keeps all 365 cells either way.
   const fromDay = range ? localDayKey(Date.parse(range.from)) : '';
   const toDay = range ? localDayKey(Date.parse(range.to)) : '';
+
+  const activeDay = days[active] ?? null;
+  const activeSessions = activeDay ? sessionsByDay.get(activeDay.date) : undefined;
 
   function level(day: CalendarDay): number {
     if (metric === 'tokens') return day.level;
@@ -210,7 +223,8 @@ export function Calendar365({
           <p className={s.empty}>No activity recorded yet.</p>
         ) : (
           <>
-            <div className={s.frame}>
+            <p className={s.hint}>Swipe sideways to see the full year →</p>
+            <div className={s.frame} ref={frameRef}>
               <div className={s.dayLabels} aria-hidden="true">
                 {DAY_LABELS.map((label, index) => (
                   <span key={index}>{label}</span>
@@ -264,7 +278,7 @@ export function Calendar365({
                             tabIndex={cell.index === active ? 0 : -1}
                             className={`${s.cell} ${dayIndex <= 1 ? s.below : ''} ${
                               dimmed ? s.outOfRange : ''
-                            }`}
+                            } ${cell.index === active ? s.selected : ''}`}
                             style={{
                               background:
                                 level(day) > 0 ? `var(--h${level(day)})` : 'var(--cell-empty)',
@@ -273,6 +287,7 @@ export function Calendar365({
                               day.tokens,
                             )} tokens, ${formatUsd(day.cost)}`}
                             onFocus={() => setActive(cell.index)}
+                            onClick={() => setActive(cell.index)}
                           >
                             <span
                               className={`${s.tip} ${
@@ -313,6 +328,19 @@ export function Calendar365({
               ))}
               <span>{metric === 'cost' ? 'More $' : 'More tokens'}</span>
             </div>
+
+            {activeDay ? (
+              <p className={s.readout} aria-live="polite">
+                <span className={s.readoutDate}>{dateFormat.format(parseDay(activeDay.date))}</span>
+                <span>{formatTokens(activeDay.tokens)} tokens</span>
+                <span>{formatUsd(activeDay.cost)}</span>
+                {activeSessions !== undefined ? (
+                  <span>
+                    {formatNumber(activeSessions)} session{activeSessions === 1 ? '' : 's'}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
 
             <p className={s.summary}>
               {formatNumber(activity.activeDays)} active · {activity.best}-day best streak · busiest{' '}

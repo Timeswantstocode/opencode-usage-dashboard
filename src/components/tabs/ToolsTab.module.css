@@ -97,15 +97,13 @@
 
 .statLabel {
   margin: 0;
-  overflow: hidden;
   color: var(--muted);
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.12em;
   line-height: 1.4;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .statValue {
@@ -123,14 +121,12 @@
 
 .statSub {
   margin: 0;
-  overflow: hidden;
   color: var(--muted);
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.02em;
   line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .statNote {
@@ -142,7 +138,7 @@
   line-height: 1.4;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1399px) {
   .stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -191,5 +187,65 @@
 
   .statValue {
     font-size: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .head {
+    padding: 14px 12px 12px;
+    gap: 10px 12px;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+
+  .explainer {
+    line-height: 1.45;
+  }
+
+  .status {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding-top: 0;
+  }
+
+  .stat,
+  .stat:nth-child(3n),
+  .stat:nth-child(n + 4) {
+    gap: 6px;
+    padding: 12px;
+  }
+
+  .statLabel {
+    overflow: visible;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .statValue {
+    overflow: visible;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .statSub {
+    overflow: visible;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .statNote {
+    font-size: 10px;
+    overflow-wrap: anywhere;
   }
 }
