@@ -19,7 +19,7 @@
 
 OpenCode Usage Dashboard is a local, read-only dashboard for [OpenCode](https://opencode.ai). It reads the SQLite database OpenCode already keeps on your machine and turns assistant-message token counts into eight pages of live usage and estimated cost: Overview, Trends, Projects, Models, Sessions, Tools, Records, and System.
 
-Everything runs on localhost unless you start it with network mode, which also lets devices on your Wi-Fi reach it. Nothing is uploaded, there is no account and no telemetry, and the source database is never written to. A small sidecar cache keeps the pages fast without touching the original file on every request.
+Everything runs on your machine. The start scripts default to network mode, which also lets devices on your Wi-Fi (such as your phone) reach it; pass `local` to keep it on localhost only. Nothing is uploaded, there is no account and no telemetry, and the source database is never written to. A small sidecar cache keeps the pages fast without touching the original file on every request.
 
 <a name="agent-setup"></a>
 ## 🤖 Set it up with your agent
@@ -149,20 +149,48 @@ Captured from the dashboard running on a synthetic demo database — no real usa
 
 Requires **Node.js 24+** (the dashboard uses the built-in `node:sqlite`) and pnpm; npm works as a fallback.
 
+On Windows, double-click `start.cmd` (or run it from a terminal). With no arguments it is the one-click "set up and start everything" entry point:
+
+- checks Node and installs dependencies when `node_modules` is missing;
+- if the dashboard is not already running, checks whether accurate CPU temperature is active and, if not, runs the helper setup with a UAC prompt (approve it when asked; setup is needed again after each reboot and when the helper's 24-hour lifetime ends — see below);
+- starts the dashboard on your local network (`-H 0.0.0.0`, `DASHBOARD_NETWORK=1`), prints the `http://<ip>:4321` URLs to open on your phone, and opens `http://localhost:4321` in your browser.
+
+Run `create-desktop-shortcut.cmd` once to create the **OpenCode Dashboard** desktop shortcut (uses `assets/opencode-dashboard.ico`); it runs `start.cmd` with no arguments.
+
+`start.cmd` accepts up to two keywords in any order, case-insensitive:
+
+| Command | Effect |
+| --- | --- |
+| `start.cmd` | Full setup and network start (default): LAN + phone URLs + accurate CPU temperature helper. |
+| `start.cmd local` | Only allow this PC (localhost, binds `127.0.0.1`); no LAN URLs. Still runs the CPU temperature helper unless you also pass `no-admin`. |
+| `start.cmd no-admin` | Skip the automatic CPU temperature helper (rough ACPI fallback, no UAC prompt). |
+| `start.cmd admin` | Force the CPU temperature helper call when starting a new server, even if a fresh reading already exists (`cpu-temp` is an alias). |
+| `start.cmd network` | Kept for compatibility; same as the default. |
+
+On macOS or Linux, run `./start.sh`. Like `start.cmd` it checks Node, installs dependencies when `node_modules` is missing, and starts in network mode by default; `./start.sh local` (or `--local`) restricts it to localhost (`-H 127.0.0.1`), and `network` / `--network` are still accepted. Accurate CPU temperature setup is Windows-only (handled by `start.cmd`): Linux reads hwmon/sysfs, macOS has no CPU temperature source.
+
+If the dashboard is already running on port 4321, both scripts detect it (via `/manifest.webmanifest`, falling back to the page title), skip the CPU temperature setup, print the URLs (`start.cmd` prints the LAN URLs in network mode), open the browser, and exit instead of starting a second server. In network mode they also check that the running server answers on a LAN IP; if it was started local-only, they print a warning to stop it and run `start.cmd` again for phone access.
+
+Network mode is the default in both start scripts. The script binds to all interfaces (`-H 0.0.0.0`, `DASHBOARD_NETWORK=1`), prints the LAN URLs to open on your phone, and still opens `http://localhost:4321` on this machine. `local` binds `127.0.0.1` explicitly so only this PC can connect. The printed list skips likely-virtual adapters (Hyper-V/vEthernet, WSL, Docker, VirtualBox, VMware, Tailscale, ZeroTier, WireGuard, TUN/TAP, Bluetooth, Npcap) and falls back to listing every adapter when none remain. The **System** page shows the PC's live CPU, GPU, RAM and temperature stats on desktop and, in network mode, on your phone too. `pnpm dev` is localhost-only (`next dev -H 127.0.0.1 -p 4321`). Manual network equivalent: `DASHBOARD_NETWORK=1 pnpm exec next dev -p 4321 -H 0.0.0.0` (PowerShell: `$env:DASHBOARD_NETWORK=1; pnpm exec next dev -p 4321 -H 0.0.0.0`); manual local: `pnpm dev`.
+
+**Accurate CPU temperature (Windows):** the **System** page shows live CPU temperature. On Windows the accurate reading comes from a hidden elevated LibreHardwareMonitor helper that writes `.data/cpu-temp.json`; when that file is missing or stale, Windows falls back to the coarse ACPI thermal-zone reading (roughly a board sensor, not CPU package temperature — often around 27–28°C), and the page footnote shows a hint. When starting a new server, `start.cmd` (and `start.cmd local`, unless you pass `no-admin`) sets this up automatically: it checks `.data/cpu-temp.json` for a fresh valid reading (updated within the last few seconds, rejecting timestamps far in the future). When the helper is active, `start.cmd` prints `CPU temperature helper active: <temp> C (LibreHardwareMonitor)` and does not prompt. Otherwise it runs `enable-cpu-temp.cmd --no-pause`, which asks for administrator access (UAC) — approve the prompt. If the dashboard is already running on port 4321, the start scripts skip this setup. The first setup downloads the official LibreHardwareMonitor v0.9.6 release (~6.6 MB) into `.data/lhm/` (git-ignored) and the official signed PawnIO 2.2.0 kernel driver installer (~3.4 MB), verifies the installer's Authenticode signature and SHA-256 hash, and installs it silently (`-install -silent`; LibreHardwareMonitor 0.9.6 needs the PawnIO driver for CPU sensor access). If the installer returns 3010, restart Windows and run `start.cmd` (or `enable-cpu-temp.cmd`) again. The setup waits up to ~60 seconds for a valid reading and fails if sensors still return no values (exit 1 with the log tail shown in the terminal); `.data/cpu-temp-helper.log` has full diagnostics. If setup fails or you decline UAC, `start.cmd` prints a warning and the dashboard continues on the rough ACPI reading. The helper then runs hidden and writes `.data/cpu-temp.json` with about 1-second updates; `start.cmd` passes `--no-pause` to `enable-cpu-temp.cmd` internally, so you do not need to pass it yourself, and running `enable-cpu-temp.cmd` directly prints progress and the resulting temperature in the terminal. Administrator rights are needed only for the CPU sensor (MSR) reading and driver install; the dashboard server itself stays unprivileged. The helper must be re-enabled after a reboot and self-exits after 24 hours — the next `start.cmd` launch (without `no-admin`) sees the stale file and runs the helper setup again, so a UAC prompt can appear once per reboot / 24-hour helper lifetime; run `enable-cpu-temp.cmd` or `start.cmd admin` to set it up without restarting the dashboard. Use `start.cmd no-admin` to skip the automatic setup entirely (no UAC prompt; the dashboard stays on the rough ACPI reading). On Linux, CPU temperature comes from hwmon/sysfs without elevation; on macOS it is unavailable.
+
+Open <http://localhost:4321>. The first request backfills the sidecar cache — about 4 seconds on a typical history — and later requests read only new rows.
+
+Manual setup without the start scripts:
+
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:4321>. The first request backfills the sidecar cache — about 4 seconds on a typical history — and later requests read only new rows.
-
-On Windows, run `start.cmd`. On macOS or Linux, run `./start.sh`. Both check Node, install dependencies when `node_modules` is missing, print the URL, and start the dev server. On Windows, `start.cmd` accepts up to two options in any order: `network` and `admin` (see below).
-
-To open the dashboard from your phone on the same Wi-Fi, run `start.cmd network` on Windows or `./start.sh network` on macOS or Linux (or pass `--network`). The script binds to all interfaces, prints the LAN URLs to open on your phone, and still opens `http://localhost:4321` on this machine. The printed list skips likely-virtual adapters (Hyper-V/vEthernet, WSL, Docker, VirtualBox, VMware, Tailscale, ZeroTier, WireGuard, TUN/TAP, Bluetooth, Npcap) and falls back to listing every adapter when none remain. The **System** page shows the PC's live CPU, GPU, RAM and temperature stats on desktop and, in network mode, on your phone too. Manual equivalent: `DASHBOARD_NETWORK=1 pnpm dev -- -H 0.0.0.0` (PowerShell: `$env:DASHBOARD_NETWORK=1; pnpm dev -- -H 0.0.0.0`).
-
-**Accurate CPU temperature (Windows):** the **System** page shows live CPU temperature. By default on Windows it uses the coarse ACPI thermal-zone reading (roughly a board sensor, not CPU package temperature — often around 27–28°C), and the page footnote shows a hint. For accurate CPU package temperature, run `enable-cpu-temp.cmd` once — or `start.cmd admin` / `start.cmd network admin` — and approve the Windows UAC prompt. The first run downloads the official LibreHardwareMonitor v0.9.6 release (~6.6 MB) into `.data/lhm/` (git-ignored) and the official signed PawnIO 2.2.0 kernel driver installer (~3.4 MB), verifies the installer's Authenticode signature and SHA-256 hash, and installs it silently (`-install -silent`; LibreHardwareMonitor 0.9.6 needs the PawnIO driver for CPU sensor access). If the installer returns 3010, restart Windows and run `enable-cpu-temp.cmd` again. The setup fails fast if sensors still return no values ~30 seconds after install (exit 1 with the log tail shown in the terminal); `.data/cpu-temp-helper.log` has full diagnostics. The helper then runs hidden and writes `.data/cpu-temp.json` with about 1-second updates; `start.cmd admin` / `enable-cpu-temp.cmd` prints progress and the resulting temperature in the terminal (`start.cmd admin` passes `--no-pause` internally; you do not need to pass it yourself). Administrator rights are needed only for the CPU sensor (MSR) reading and driver install; the dashboard server itself stays unprivileged. The helper must be re-enabled after a reboot, and it self-exits after 24 hours — temperatures then silently revert to the ACPI reading until you run `enable-cpu-temp.cmd` or `start.cmd admin` again. On Linux, CPU temperature comes from hwmon/sysfs without elevation; on macOS it is unavailable.
-
 Using npm instead: `npm install` and `npm run dev`.
+
+## Add to home screen / offline
+
+Open the dashboard on your phone (plain `start.cmd` prints the LAN URL) and pick **Add to Home screen** (or **Install app**) from the browser menu. The page ships a web app manifest (`/manifest.webmanifest`) and icons under `/icons/` (plus an `apple-touch-icon`), so the home-screen shortcut uses the app name and icon and opens in standalone display where the browser supports it.
+
+A service worker (`/sw.js`) provides an offline fallback page (`/offline.html`). The offline fallback works only on `localhost` or HTTPS, where the page is a secure context: when the PC server is off, the service worker shows the friendly offline page — start the dashboard again (`start.cmd` or the desktop shortcut) and retry. Plain `http://<LAN-IP>:4321` is **not** a secure context in mobile browsers, so the service worker and its offline fallback do not activate there; the home-screen shortcut still opens the dashboard whenever the server is running, and when it is off the browser shows its own network error page.
 
 <a name="features"></a>
 ## Features
@@ -194,8 +222,8 @@ OpenCode SQLite (read-only)        sidecar cache              dashboard
                                    incremental rowid cursor
 ```
 
-- **No network (one optional setup download).** The app makes no outbound request — no telemetry, analytics, fonts, or CDN. The only exception is enabling accurate CPU temperature, which downloads LibreHardwareMonitor v0.9.6 and the signed PawnIO 2.2.0 installer once from GitHub releases and installs the PawnIO driver locally (optional, user-initiated).
-- **Live CPU temperature.** The System page reads `.data/cpu-temp.json` when present (written about once a second by the hidden elevated LibreHardwareMonitor helper, which needs the signed PawnIO driver installed by `enable-cpu-temp.cmd` / `start.cmd admin`); otherwise Windows falls back to the coarse ACPI thermal-zone reading and the page footnote shows the hint. The helper stops itself after 24 hours and needs re-enabling. Linux reads hwmon/sysfs; macOS has no CPU temperature source.
+- **No network (one optional setup download).** The app makes no outbound request — no telemetry, analytics, fonts, or CDN. The only exception is accurate CPU temperature: the first setup downloads LibreHardwareMonitor v0.9.6 and the signed PawnIO 2.2.0 installer once from GitHub releases and installs the PawnIO driver locally. `start.cmd` runs that setup automatically when starting a new server; skip it with `start.cmd no-admin` or by declining the UAC prompt.
+- **Live CPU temperature.** The System page reads `.data/cpu-temp.json` when present (written about once a second by the hidden elevated LibreHardwareMonitor helper, which needs the signed PawnIO driver installed automatically by `start.cmd` or manually by `enable-cpu-temp.cmd`); otherwise Windows falls back to the coarse ACPI thermal-zone reading and the page footnote shows the hint. The helper stops itself after 24 hours; the next `start.cmd` run (without `no-admin`) sets it up again, so the UAC prompt can reappear once per reboot / 24-hour helper lifetime. Linux reads hwmon/sysfs; macOS has no CPU temperature source.
 - **2-second live polling.** The browser refreshes `/api/stats` while the tab is visible.
 - **4-second first backfill.** The initial scan of a typical history takes about 4 seconds; after that, an incremental rowid cursor reads only new rows.
 
@@ -226,7 +254,7 @@ Built-in rates cover the models the dashboard knows about. To correct or add a r
 <a name="privacy"></a>
 ## Privacy
 
-Everything stays on your machine — and is only reachable from your local Wi-Fi when started with network mode. The source database is opened read-only (`pragma query_only = 1`), and the cache stores token counts and session metadata — never prompts, message text, code, or tool output. There is no telemetry and no outbound request, except the one-time LibreHardwareMonitor and PawnIO installer downloads from GitHub releases and the local PawnIO driver install when you enable accurate CPU temperature. Read the full note in [docs/PRIVACY.md](docs/PRIVACY.md).
+Everything stays on your machine — and is reachable from your local Wi-Fi by default, because the start scripts run in network mode (`start.cmd local` / `./start.sh local` limits it to this PC). The source database is opened read-only (`pragma query_only = 1`), and the cache stores token counts and session metadata — never prompts, message text, code, or tool output. There is no telemetry and no outbound request, except the initial LibreHardwareMonitor and PawnIO installer downloads from GitHub releases (downloaded and installed once) and the local PawnIO driver install when `start.cmd` sets up accurate CPU temperature (by default when starting a new server, unless skipped with `no-admin` or declined). Read the full note in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 Local and git-ignored:
 
@@ -244,18 +272,18 @@ The database is auto-detected at `~/.local/share/opencode/opencode.db`, or `%LOC
 | `TZ_OFFSET_MINUTES` | Machine offset | Minutes east of UTC used to bucket days and hours. |
 | `TZ_LABEL` | `LOCAL` | Short label displayed beside the clock. |
 | `NEXT_DEV_INDICATORS` | off | Set to 1 to show the Next.js dev-tools bubble. |
-| `DASHBOARD_NETWORK` | off | Set to 1 to allow LAN origins in dev (set by `start.cmd network` / `./start.sh network`). |
-| Port | `4321` | `pnpm dev -- -p 4322` to use another port. |
-| `.data/cpu-temp.json` | Windows ACPI fallback | Accurate CPU package temperature source, written ~1/s by the elevated helper started via `enable-cpu-temp.cmd` or `start.cmd admin` (uses `.data/lhm/` and the signed PawnIO driver; log/PID in `.data/cpu-temp-helper.log`/`.data/cpu-temp-helper.pid`); missing after reboot until re-enabled. |
+| `DASHBOARD_NETWORK` | off (manual `pnpm dev`) | Set to 1 to allow LAN origins in dev; a manual network run also needs `-H 0.0.0.0`. The start scripts set it automatically in network mode (their default); cleared by `start.cmd local` / `./start.sh local`. `pnpm dev` is localhost-only. |
+| Port | `4321` | `pnpm exec next dev -p 4322 -H 127.0.0.1` (or `pnpm dev -- -p 4322`) to use another port; add `-H 0.0.0.0` with `DASHBOARD_NETWORK=1` for LAN access. |
+| `.data/cpu-temp.json` | Windows ACPI fallback | Accurate CPU package temperature source, written ~1/s by the elevated helper that `start.cmd` sets up automatically via `enable-cpu-temp.cmd` when starting a new server (skip with `start.cmd no-admin`; uses `.data/lhm/` and the signed PawnIO driver; log/PID in `.data/cpu-temp-helper.log`/`.data/cpu-temp-helper.pid`); missing or stale after reboot or the helper's 24-hour exit until `start.cmd` or `enable-cpu-temp.cmd` runs again. |
 
 ## Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
-| CPU temp shows ~27°C / ACPI thermal zone, or is null | Windows is using the coarse ACPI thermal-zone reading (or has no reading yet). Run `enable-cpu-temp.cmd` or `start.cmd admin` (or `start.cmd network admin`) and approve the UAC prompt; the System page footnote shows this hint automatically. If setup exits 1 with no sensor values after ~30 seconds, check the log tail it prints and `.data/cpu-temp-helper.log` for download, signature/hash, or driver errors. If the PawnIO installer returns 3010 and asks for a reboot, restart the PC, then run `enable-cpu-temp.cmd` again. The helper must be re-enabled after every reboot and self-exits after 24 hours. |
+| CPU temp shows ~27°C / ACPI thermal zone, or is null | Windows is using the coarse ACPI thermal-zone reading (or has no reading yet). Plain `start.cmd` (and `start.cmd local`) sets accurate CPU temperature up automatically when starting a new server and asks for UAC when the helper is not active (once per reboot / 24-hour helper lifetime) — approve the prompt. If the dashboard is already running, the start scripts skip the helper setup; run `enable-cpu-temp.cmd` or `start.cmd admin` to enable it without restarting (add `local` if you also want localhost only); if you started with `start.cmd no-admin`, the helper was skipped. The System page footnote shows this hint automatically. If setup exits 1 with no sensor values after ~60 seconds, check the log tail it prints and `.data/cpu-temp-helper.log` for download, signature/hash, or driver errors. If the PawnIO installer returns 3010 and asks for a reboot, restart the PC, then run `start.cmd` or `enable-cpu-temp.cmd` again. The helper must be re-enabled after every reboot and self-exits after 24 hours; the next `start.cmd` run (without `no-admin`) sets it up again. |
 | Database not found | Confirm OpenCode has created `opencode.db`, or set `OPENCODE_DB` to its absolute path. The dashboard never creates, migrates, or repairs it. |
-| Port 4321 is busy | `start.cmd` and `./start.sh` detect this and offer to start on 4322 — answer `Y` and open <http://localhost:4322>. For a manual run, use `pnpm dev -- -p 4322`. |
-| Phone cannot connect in network mode | Check that the phone is on the same Wi-Fi, that Windows Firewall (or your OS firewall) allows Node on a **Private** network, and that your router/AP does not isolate clients. Open the exact `http://<ip>:<port>` URL the script printed, including the port (4322 when 4321 was busy). The printed list skips likely-virtual adapters (Hyper-V/WSL/Docker/VPN); if it skips the adapter you need, start with `DASHBOARD_NETWORK=1 pnpm dev -- -H 0.0.0.0` and open `http://<ip>:<port>` yourself. |
+| Port 4321 is busy | If 4321 is already serving this dashboard, `start.cmd` and `./start.sh` print the URLs, open the browser, and exit instead of starting a second copy. In network mode, if that running copy only answers on localhost, they print a warning — stop it and run `start.cmd` again for phone access. If another app holds 4321, they offer to start on 4322 — answer `Y` and open <http://localhost:4322>. For a manual run, use `pnpm exec next dev -p 4322 -H 127.0.0.1`. |
+| Phone cannot connect | Check that you started in network mode (plain `start.cmd` / `./start.sh` defaults to it; `local` disables it), that the phone is on the same Wi-Fi, that Windows Firewall (or your OS firewall) allows Node on a **Private** network, and that your router/AP does not isolate clients. Open the exact `http://<ip>:<port>` URL the script printed, including the port (4322 when 4321 was busy). The printed list skips likely-virtual adapters (Hyper-V/WSL/Docker/VPN); if it skips the adapter you need, start with `DASHBOARD_NETWORK=1 pnpm exec next dev -p 4321 -H 0.0.0.0` and open `http://<ip>:<port>` yourself. If the dashboard was already running from a `local` start, stop it and run `start.cmd` again. |
 | Data looks stale or the cache is corrupt | Stop the server, delete `.data/usage.db` and its `-wal`/`-shm` siblings, then start again or run `pnpm backfill`. |
 | `node:sqlite` is unavailable | Node is older than 24 or built without SQLite. Install Node 24+, then check with `node -e "require('node:sqlite')"`. |
 | Unknown models show `$0` | In Metered mode that is expected. Add a `models` entry in `pricing.local.json`, or switch to Estimated so unmatched models use the fallback rate. |

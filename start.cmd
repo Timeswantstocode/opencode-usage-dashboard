@@ -8,46 +8,55 @@ echo   OpenCode Usage Dashboard
 echo ==========================================
 echo.
 
-set "NETWORK=0"
-set "CPU_TEMP=0"
+set "NETWORK=1"
+set "NO_ADMIN=0"
+set "FORCE_ADMIN=0"
+set "ARG_COUNT=0"
+
+:parse_args
 if "%~1"=="" goto :args_ok
-if not "%~3"=="" goto :usage
-if /i "%~1"=="network" goto :arg1_network
-if /i "%~1"=="--network" goto :arg1_network
-if /i "%~1"=="admin" goto :arg1_admin
-if /i "%~1"=="--admin" goto :arg1_admin
-if /i "%~1"=="cpu-temp" goto :arg1_admin
+set /a ARG_COUNT+=1
+if %ARG_COUNT% GTR 2 goto :usage
+if /i "%~1"=="local" goto :arg_local
+if /i "%~1"=="--local" goto :arg_local
+if /i "%~1"=="network" goto :arg_network
+if /i "%~1"=="--network" goto :arg_network
+if /i "%~1"=="no-admin" goto :arg_no_admin
+if /i "%~1"=="--no-admin" goto :arg_no_admin
+if /i "%~1"=="admin" goto :arg_admin
+if /i "%~1"=="--admin" goto :arg_admin
+if /i "%~1"=="cpu-temp" goto :arg_admin
 goto :usage
-:arg1_network
+:arg_local
+set "NETWORK=0"
+shift
+goto :parse_args
+:arg_network
 set "NETWORK=1"
-set "DASHBOARD_NETWORK=1"
-goto :arg2
-:arg1_admin
-set "CPU_TEMP=1"
-:arg2
-if "%~2"=="" goto :args_ok
-if /i "%~2"=="network" goto :arg2_network
-if /i "%~2"=="--network" goto :arg2_network
-if /i "%~2"=="admin" goto :arg2_admin
-if /i "%~2"=="--admin" goto :arg2_admin
-if /i "%~2"=="cpu-temp" goto :arg2_admin
-goto :usage
-:arg2_network
-set "NETWORK=1"
-set "DASHBOARD_NETWORK=1"
-goto :args_ok
-:arg2_admin
-set "CPU_TEMP=1"
-goto :args_ok
+shift
+goto :parse_args
+:arg_no_admin
+set "NO_ADMIN=1"
+shift
+goto :parse_args
+:arg_admin
+set "FORCE_ADMIN=1"
+shift
+goto :parse_args
 :usage
-echo Usage: start.cmd [network] [admin]
-echo   network   Also serve on your local network (phone on same Wi-Fi)
-echo   admin     Request administrator access (UAC prompt) for accurate CPU temperature
-echo             (runs enable-cpu-temp.cmd; downloads LibreHardwareMonitor and installs
-echo              the official signed PawnIO driver once)
+echo Usage: start.cmd [local] [no-admin]
+echo   (no args)   Start on your local network (phone on same Wi-Fi) and set up
+echo               accurate CPU temperature (approve the one-time UAC prompt when asked)
+echo   local       Only allow this PC (localhost)
+echo   no-admin    Skip the accurate CPU temperature helper (rough ACPI fallback)
+echo.
+echo Options can be combined in any order, for example: start.cmd local no-admin
+echo Legacy aliases: network (same as default), admin / cpu-temp (force CPU temp setup)
 pause
 exit /b 1
 :args_ok
+if "%NETWORK%"=="1" set "DASHBOARD_NETWORK=1"
+if not "%NETWORK%"=="1" set "DASHBOARD_NETWORK="
 
 where node >nul 2>nul
 if errorlevel 1 (
@@ -95,22 +104,34 @@ if not exist "node_modules" (
   echo.
 )
 
-call :prepare_cpu_temp
-
 set "PORT=4321"
 set "TRIED_ALT=0"
 
+call :is_dashboard_running
+if errorlevel 1 goto :not_running
+echo.
+echo Dashboard is already running.
+if not "%NETWORK%"=="1" goto :already_running_open
+call :print_lan_urls
+call :lan_reachable
+if errorlevel 1 echo Warning: the running dashboard only answers on localhost (it may have been started with "local" or an older script). Stop it, then run start.cmd again for phone access.
+:already_running_open
+echo Opening http://localhost:%PORT% in your browser.
+start "" "http://localhost:%PORT%"
+endlocal
+exit /b 0
+
+:not_running
+call :prepare_cpu_temp
+
 call :check_busy
-if not errorlevel 1 goto :ask_alt
+if errorlevel 1 goto :serve
+goto :ask_alt
 
 :serve
 echo Starting the dashboard on http://localhost:%PORT%
 if not "%NETWORK%"=="1" goto :serve_no_lan
-echo.
-echo On your phone on the same Wi-Fi, open one of these:
-set "LAN_FOUND=0"
-for /f "tokens=1,2 delims=|" %%a in ('node -e "const o=require('os');const v=/vEthernet|WSL|Docker|VirtualBox|VMware|Tailscale|Hyper-V|Loopback|Bluetooth|ZeroTier|WireGuard|^tun|^tap|Npcap/i;const a=[];for(const [n,ls] of Object.entries(o.networkInterfaces()))for(const l of ls||[])if(l.family==='IPv4'&&!l.internal&&!l.address.startsWith('169.254.'))a.push([n,l.address]);const r=a.filter(x=>!v.test(x[0]));for(const [n,ip] of (r.length?r:a))console.log(n+String.fromCharCode(124)+ip)"') do call :print_lan "%%a" "%%b"
-if "%LAN_FOUND%"=="0" echo   No LAN IPv4 address found. Check your Wi-Fi connection.
+call :print_lan_urls
 :serve_no_lan
 echo The browser opens in a few seconds. Press Ctrl+C to stop.
 echo.
@@ -120,7 +141,7 @@ if not "%NETWORK%"=="1" goto :serve_local
 call %RUN% -p %PORT% -H 0.0.0.0
 goto :serve_after
 :serve_local
-call %RUN% -p %PORT%
+call %RUN% -p %PORT% -H 127.0.0.1
 :serve_after
 if not errorlevel 1 goto :done
 rem A busy port can also surface only after next dev returns; offer 4322 once.
@@ -151,7 +172,7 @@ exit /b 0
 :failed
 echo.
 echo The dev server stopped with an error.
-echo If port 4321 is busy, run: pnpm exec next dev -p 4322
+echo If port 4321 is busy, run: pnpm exec next dev -p 4322 -H 127.0.0.1
 pause
 endlocal
 exit /b 1
@@ -162,8 +183,18 @@ netstat -ano | findstr /R /C:":4321 .*LISTENING" >nul
 exit /b %errorlevel%
 
 :prepare_cpu_temp
-if not "%CPU_TEMP%"=="1" goto :tip_cpu_temp
-echo Requesting administrator access for accurate CPU temperature...
+if "%NO_ADMIN%"=="1" goto :cpu_temp_skipped
+set "CPU_TEMP_C="
+for /f "delims=" %%t in ('node -e "const fs=require('fs');try{const j=JSON.parse(fs.readFileSync('.data/cpu-temp.json','utf8'));const t=Date.parse(j.updatedAt);const a=Date.now()-t;if(typeof j.packageC==='number'&&j.packageC>0&&Number.isFinite(t)&&a>=-5000&&a<=8000)process.stdout.write(String(j.packageC))}catch(e){}"') do set "CPU_TEMP_C=%%t"
+if "%FORCE_ADMIN%"=="1" goto :cpu_temp_setup
+if not defined CPU_TEMP_C goto :cpu_temp_setup
+echo CPU temperature helper active: %CPU_TEMP_C% C (LibreHardwareMonitor)
+exit /b 0
+:cpu_temp_skipped
+echo Accurate CPU temperature setup skipped (no-admin). The dashboard will use the rough ACPI reading.
+exit /b 0
+:cpu_temp_setup
+echo Setting up accurate CPU temperature (one-time admin prompt: installs LibreHardwareMonitor + signed PawnIO driver)...
 if not exist "%~dp0enable-cpu-temp.cmd" (
   echo Warning: enable-cpu-temp.cmd was not found. The dashboard will keep using the approximate ACPI CPU temperature.
   exit /b 0
@@ -174,11 +205,24 @@ if errorlevel 1 (
   echo Warning: CPU temperature setup did not complete. The dashboard will keep using the approximate ACPI CPU temperature.
 )
 exit /b 0
-:tip_cpu_temp
-node -e "const fs=require('fs');try{const j=JSON.parse(fs.readFileSync('.data/cpu-temp.json','utf8'));const t=Date.parse(j.updatedAt);process.exit(typeof j.packageC==='number'&&j.packageC>0&&Number.isFinite(t)&&Date.now()-t<8000?0:1)}catch(e){process.exit(1)}" >nul 2>nul
-if not errorlevel 1 exit /b 0
-echo Tip: accurate CPU temperature needs admin once - run "start.cmd admin" (or network admin) and approve the UAC prompt.
+
+:print_lan_urls
+echo.
+echo On your phone on the same Wi-Fi, open one of these:
+set "LAN_FOUND=0"
+for /f "tokens=1,2 delims=|" %%a in ('node -e "const o=require('os');const v=/vEthernet|WSL|Docker|VirtualBox|VMware|Tailscale|Hyper-V|Loopback|Bluetooth|ZeroTier|WireGuard|^tun|^tap|Npcap/i;const a=[];for(const [n,ls] of Object.entries(o.networkInterfaces()))for(const l of ls||[])if(l.family==='IPv4'&&!l.internal&&!l.address.startsWith('169.254.'))a.push([n,l.address]);const r=a.filter(x=>!v.test(x[0]));for(const [n,ip] of (r.length?r:a))console.log(n+String.fromCharCode(124)+ip)"') do call :print_lan "%%a" "%%b"
+if "%LAN_FOUND%"=="0" echo   No LAN IPv4 address found. Check your Wi-Fi connection.
 exit /b 0
+
+:is_dashboard_running
+rem Returns 0 when port 4321 is serving this dashboard, 1 otherwise.
+node -e "(async()=>{try{const r=await fetch('http://127.0.0.1:4321/manifest.webmanifest',{signal:AbortSignal.timeout(6000)});if(r.ok){const j=await r.json();if(j&&j.name==='OpenCode Usage Dashboard')process.exit(0)}}catch(e){}try{const r=await fetch('http://127.0.0.1:4321/',{signal:AbortSignal.timeout(6000)});if(r.ok){const t=await r.text();if(/opencode\. \u2014 Usage Dashboard/.test(t))process.exit(0)}}catch(e){}process.exit(1)})()" >nul 2>nul
+exit /b %errorlevel%
+
+:lan_reachable
+rem Returns 0 when the dashboard answers on the first LAN IPv4 (or no LAN IPv4 exists), 1 otherwise.
+node -e "const o=require('os');const v=/vEthernet|WSL|Docker|VirtualBox|VMware|Tailscale|Hyper-V|Loopback|Bluetooth|ZeroTier|WireGuard|^tun|^tap|Npcap/i;const a=[];for(const [n,ls] of Object.entries(o.networkInterfaces()))for(const l of ls||[])if(l.family==='IPv4'&&!l.internal&&!l.address.startsWith('169.254.'))a.push([n,l.address]);const r=a.filter(x=>!v.test(x[0]));const ip=(r.length?r:a)[0];if(!ip)process.exit(0);fetch('http://'+ip[1]+':4321/manifest.webmanifest',{signal:AbortSignal.timeout(2500)}).then(res=>res.json().then(j=>process.exit(res.ok&&j&&j.name==='OpenCode Usage Dashboard'?0:1))).catch(()=>process.exit(1))" >nul 2>nul
+exit /b %errorlevel%
 
 :print_lan
 echo   Network: http://%~2:%PORT%  (%~1)

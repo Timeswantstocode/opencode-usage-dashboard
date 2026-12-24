@@ -20,14 +20,23 @@ a single-user tool: no account, no upload, no telemetry.
 
 ## Network
 
-The app makes no outbound request — no telemetry, analytics, fonts, or CDN.
-The only exception is the optional, user-initiated accurate CPU temperature
-setup (`enable-cpu-temp.cmd` or `start.cmd admin`): it downloads
-LibreHardwareMonitor v0.9.6 and the official signed PawnIO 2.2.0 driver
-installer once from GitHub releases, verifies the installer's Authenticode
-signature and SHA-256 hash, and installs the PawnIO driver locally. Admin
-elevation is used only for that driver install and the CPU sensor (MSR)
-reading; the dashboard server itself stays unprivileged.
+The app makes no outbound request - no telemetry, analytics, fonts, or CDN.
+The only exception is the accurate CPU temperature setup, which `start.cmd`
+runs automatically by default when it starts a new server (skip it with
+`start.cmd no-admin` or by declining the UAC prompt; you can also run
+`enable-cpu-temp.cmd` or `start.cmd admin` yourself). On first setup it
+downloads LibreHardwareMonitor v0.9.6 and the official signed PawnIO 2.2.0
+driver installer once from GitHub releases, verifies the installer's
+Authenticode signature and SHA-256 hash, and installs the PawnIO driver
+locally. The helper must be set up again after each reboot and self-exits
+after 24 hours, so the UAC prompt can reappear once per reboot / 24-hour
+helper lifetime. Admin elevation is used only for that driver install and
+the CPU sensor (MSR) reading; the dashboard server itself stays unprivileged.
+
+When started with the start scripts, the dashboard listens on the local
+network by default so a phone on the same Wi-Fi can reach it;
+`start.cmd local` / `./start.sh local` binds to localhost (`127.0.0.1`)
+only. Nothing is sent outbound in either mode.
 
 ## What stays local and is ignored by git
 

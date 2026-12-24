@@ -8,23 +8,36 @@ echo "  OpenCode Usage Dashboard"
 echo "=========================================="
 echo
 
-NETWORK=0
+NETWORK=1
+
+usage() {
+  echo "Usage: ./start.sh [local]"
+  echo "  No argument  Start on your local network (phone on the same Wi-Fi) (default)."
+  echo "  local        Only allow this PC (localhost)."
+  echo "  network      Same as the default (kept for compatibility)."
+  echo "  Accurate CPU temperature setup is Windows-only (handled by start.cmd;"
+  echo "  Linux reads hwmon, macOS has no CPU temperature source)."
+}
+
 if [ "$#" -gt 1 ]; then
-  echo "Usage: ./start.sh [network | --network]"
-  echo "  admin        Windows only: run enable-cpu-temp.cmd or start.cmd admin (see README)."
+  usage
   exit 1
 fi
 case "${1:-}" in
   "") ;;
+  local|--local) NETWORK=0 ;;
   network|--network) NETWORK=1 ;;
   *)
-    echo "Usage: ./start.sh [network | --network]"
-    echo "  No argument  Start on localhost only (default)."
-    echo "  network      Also accept connections from your phone on the same Wi-Fi."
-    echo "  admin        Windows only: run enable-cpu-temp.cmd or start.cmd admin (see README)."
+    usage
     exit 1
     ;;
 esac
+
+if [ "$NETWORK" = "1" ]; then
+  export DASHBOARD_NETWORK=1
+else
+  unset DASHBOARD_NETWORK
+fi
 
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js was not found on PATH."
@@ -101,42 +114,74 @@ ask_for_alt_port() {
   esac
 }
 
+# Prints the LAN URLs to open on a phone (network mode only).
+print_lan_urls() {
+  echo
+  echo "On your phone on the same Wi-Fi, open one of these:"
+  LAN_IPS="$(node -e 'const o=require("os");const v=/vEthernet|WSL|Docker|VirtualBox|VMware|Tailscale|Hyper-V|Loopback|Bluetooth|ZeroTier|WireGuard|^tun|^tap|Npcap/i;const a=[];for(const [n,ls] of Object.entries(o.networkInterfaces()))for(const l of ls||[])if(l.family==="IPv4"&&!l.internal&&!l.address.startsWith("169.254."))a.push([n,l.address]);const r=a.filter(x=>!v.test(x[0]));for(const [n,ip] of (r.length?r:a))console.log(n+"|"+ip)')"
+  if [ -n "$LAN_IPS" ]; then
+    printf '%s\n' "$LAN_IPS" | while IFS='|' read -r iface ip; do
+      echo "  Network: http://$ip:$PORT  ($iface)"
+    done
+  else
+    echo "  No LAN IPv4 address found. Check your Wi-Fi connection."
+  fi
+}
+
+# Opens $1 in the default browser when a launcher is available.
+open_browser() {
+  if command -v open >/dev/null 2>&1; then
+    open "$1"
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$1"
+  elif command -v start >/dev/null 2>&1; then
+    start "$1"
+  fi
+}
+
+# Returns 0 when port 4321 is serving this dashboard.
+is_dashboard_running() {
+  node -e '(async()=>{try{const r=await fetch("http://127.0.0.1:4321/manifest.webmanifest",{signal:AbortSignal.timeout(6000)});if(r.ok){const j=await r.json();if(j&&j.name==="OpenCode Usage Dashboard")process.exit(0)}}catch(e){}try{const r=await fetch("http://127.0.0.1:4321/",{signal:AbortSignal.timeout(6000)});if(r.ok){const t=await r.text();if(/opencode\. \u2014 Usage Dashboard/.test(t))process.exit(0)}}catch(e){}process.exit(1)})()' >/dev/null 2>&1
+}
+
+# Returns 0 when the dashboard answers on the first LAN IPv4 (or no LAN IPv4 exists), 1 otherwise.
+lan_reachable() {
+  node -e 'const o=require("os");const v=/vEthernet|WSL|Docker|VirtualBox|VMware|Tailscale|Hyper-V|Loopback|Bluetooth|ZeroTier|WireGuard|^tun|^tap|Npcap/i;const a=[];for(const [n,ls] of Object.entries(o.networkInterfaces()))for(const l of ls||[])if(l.family==="IPv4"&&!l.internal&&!l.address.startsWith("169.254."))a.push([n,l.address]);const r=a.filter(x=>!v.test(x[0]));const ip=(r.length?r:a)[0];if(!ip)process.exit(0);fetch("http://"+ip[1]+":4321/manifest.webmanifest",{signal:AbortSignal.timeout(2500)}).then(res=>res.json().then(j=>process.exit(res.ok&&j&&j.name==="OpenCode Usage Dashboard"?0:1))).catch(()=>process.exit(1))' >/dev/null 2>&1
+}
+
 # Starts the dev server on $PORT and opens the browser a few seconds later.
 serve() {
   echo "Starting the dashboard on http://localhost:$PORT"
   if [ "$NETWORK" = "1" ]; then
-    export DASHBOARD_NETWORK=1
-    echo
-    echo "On your phone on the same Wi-Fi, open one of these:"
-    LAN_IPS="$(node -e 'const o=require("os");const v=/vEthernet|WSL|Docker|VirtualBox|VMware|Tailscale|Hyper-V|Loopback|Bluetooth|ZeroTier|WireGuard|^tun|^tap|Npcap/i;const a=[];for(const [n,ls] of Object.entries(o.networkInterfaces()))for(const l of ls||[])if(l.family==="IPv4"&&!l.internal&&!l.address.startsWith("169.254."))a.push([n,l.address]);const r=a.filter(x=>!v.test(x[0]));for(const [n,ip] of (r.length?r:a))console.log(n+"|"+ip)')"
-    if [ -n "$LAN_IPS" ]; then
-      printf '%s\n' "$LAN_IPS" | while IFS='|' read -r iface ip; do
-        echo "  Network: http://$ip:$PORT  ($iface)"
-      done
-    else
-      echo "  No LAN IPv4 address found. Check your Wi-Fi connection."
-    fi
+    print_lan_urls
   fi
   echo "The browser opens in a few seconds. Press Ctrl+C to stop."
   echo
   (
     sleep 3
-    if command -v open >/dev/null 2>&1; then
-      open "http://localhost:$PORT"
-    elif command -v xdg-open >/dev/null 2>&1; then
-      xdg-open "http://localhost:$PORT"
-    elif command -v start >/dev/null 2>&1; then
-      start "http://localhost:$PORT"
-    fi
+    open_browser "http://localhost:$PORT"
   ) >/dev/null 2>&1 &
   if [ "$NETWORK" = "1" ]; then
     $RUN -p "$PORT" -H 0.0.0.0
   else
-    $RUN -p "$PORT"
+    $RUN -p "$PORT" -H 127.0.0.1
   fi
 }
 
 PORT=4321
+
+if is_dashboard_running; then
+  echo "Dashboard is already running."
+  if [ "$NETWORK" = "1" ]; then
+    print_lan_urls
+    if ! lan_reachable; then
+      echo "Warning: the running dashboard only answers on localhost (it may have been started with local or an older script). Stop it, then run ./start.sh again for phone access."
+    fi
+  fi
+  echo "Opening http://localhost:$PORT in your browser."
+  open_browser "http://localhost:$PORT" >/dev/null 2>&1 || true
+  exit 0
+fi
 
 if port_busy "$PORT"; then
   if ask_for_alt_port; then
@@ -164,5 +209,5 @@ fi
 
 echo
 echo "The dev server stopped with an error."
-echo "If port 4321 is busy, run: pnpm exec next dev -p 4322"
+echo "If port 4321 is busy, run: pnpm exec next dev -p 4322 -H 127.0.0.1"
 exit 1
