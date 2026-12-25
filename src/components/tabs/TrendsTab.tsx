@@ -30,12 +30,9 @@ export function TrendsTab({ data }: { data: StatsResponse }) {
 
       <section className={s.panel} aria-labelledby="trends-insights-title">
         <header className={s.head}>
-          <div>
-            <p className={s.eyebrow}>07 · insights</p>
-            <h2 className={s.title} id="trends-insights-title">
-              What the ledger says
-            </h2>
-          </div>
+          <h2 className={s.title} id="trends-insights-title">
+            What the ledger says
+          </h2>
           <p className={s.note}>auto-written from this range</p>
         </header>
 

@@ -10,12 +10,9 @@ export function Anomalies({ data }: { data: StatsResponse }) {
   return (
     <section className={s.panel} aria-labelledby="trends-anomalies-title">
       <header className={s.head}>
-        <div>
-          <p className={s.eyebrow}>03 · anomalies</p>
-          <h2 className={s.title} id="trends-anomalies-title">
-            Days outside the band
-          </h2>
-        </div>
+        <h2 className={s.title} id="trends-anomalies-title">
+          Days outside the band
+        </h2>
         <p className={s.note}>
           {report.activeDays} active {report.activeDays === 1 ? 'day' : 'days'}
         </p>
@@ -23,17 +20,17 @@ export function Anomalies({ data }: { data: StatsResponse }) {
 
       {!report.ready ? (
         <p className={s.empty}>
-          Not enough history. Anomalies need at least eight days; this range has {report.days}.
+          Anomalies need at least eight days of history; this range has {report.days}.
         </p>
       ) : (
         <div className={s.body}>
           <dl className={s.summary}>
             <div className={s.stat}>
-              <dt>Mean / day</dt>
+              <dt>Mean/day</dt>
               <dd>{formatUsd(report.mean)}</dd>
             </div>
             <div className={s.stat}>
-              <dt>Median / day</dt>
+              <dt>Median/day</dt>
               <dd>{formatUsd(report.median)}</dd>
             </div>
             <div className={s.stat}>
@@ -78,7 +75,7 @@ export function Anomalies({ data }: { data: StatsResponse }) {
             </div>
           )}
 
-          <p className={s.footnote}>Mean and σ use days with cost above zero. Population σ.</p>
+          <p className={s.footnote}>Mean and σ use days with cost above zero; population σ.</p>
         </div>
       )}
     </section>

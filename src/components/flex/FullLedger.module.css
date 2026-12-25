@@ -1,32 +1,35 @@
 .wrap {
   display: grid;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 56px;
+  column-gap: 48px;
   margin: 0;
   border-top: 1px solid var(--line);
 }
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 66px;
+  grid-template-columns: minmax(0, 1fr) auto 72px;
   align-items: baseline;
   gap: 14px;
-  padding: 9px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
   min-width: 0;
 }
 
+.row:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
 .label {
-  font-family: var(--mono, 'Cascadia Mono', Consolas, monospace);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 13px;
   line-height: 1.5;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -35,8 +38,9 @@
 
 .value {
   margin: 0;
-  font-family: var(--mono, 'Cascadia Mono', Consolas, monospace);
-  font-size: 12px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.5;
   text-align: right;
   color: var(--ink);
@@ -46,48 +50,58 @@
 
 .deltaCell {
   margin: 0;
-  text-align: right;
-  min-height: 15px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 20px;
 }
 
 .rowNote {
   display: block;
   margin-top: 2px;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--faint, var(--muted));
   white-space: nowrap;
 }
 
 .delta {
-  font-family: var(--mono, 'Cascadia Mono', Consolas, monospace);
-  font-size: 10px;
-  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .up {
   color: var(--accent);
+  background: var(--elem);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .down {
   color: var(--muted);
+  background: var(--elem);
 }
 
 .flat {
   color: var(--muted);
+  background: var(--elem);
   opacity: 0.7;
 }
 
 .note {
   max-width: 86ch;
   margin: 0;
-  font-family: var(--mono, 'Cascadia Mono', Consolas, monospace);
-  font-size: 10px;
-  line-height: 1.8;
-  letter-spacing: 0.02em;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.6;
   color: var(--muted);
 }
 
@@ -95,34 +109,29 @@
   .grid {
     grid-template-columns: 1fr;
   }
+
+  .row:nth-last-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .row:last-child {
+    border-bottom: 0;
+  }
 }
 
 @media (max-width: 560px) {
-  .label {
-    font-size: 10.5px;
-  }
-
   .value {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .delta {
     font-size: 11px;
   }
-
-  .rowNote {
-    font-size: 10px;
-  }
-
-  .note {
-    font-size: 11px;
-    line-height: 1.7;
-  }
 }
 
 @media (max-width: 520px) {
   .row {
-    grid-template-columns: minmax(0, 1fr) auto 58px;
+    grid-template-columns: minmax(0, 1fr) auto 70px;
     gap: 10px;
   }
 

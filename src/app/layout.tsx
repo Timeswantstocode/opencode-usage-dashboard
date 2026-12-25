@@ -6,13 +6,13 @@ import { ViewportKeeper } from '@/components/ViewportKeeper';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'opencode. — Usage Dashboard',
+  title: 'OCD · OpenCode Dashboard',
   description: 'Local usage, token and cost dashboard for OpenCode sessions.',
-  applicationName: 'OpenCode Usage Dashboard',
+  applicationName: 'OCD · OpenCode Dashboard',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'OpenCode',
+    title: 'OCD',
   },
   icons: {
     icon: [{ url: '/icon.ico', type: 'image/x-icon' }],
@@ -25,8 +25,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
-    { media: '(prefers-color-scheme: light)', color: '#faf9f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0b' },
+    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
   ],
   colorScheme: 'dark light',
 };

@@ -1,19 +1,20 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { DailyPoint } from '@/lib/types';
 import { formatNumber, formatTokens } from '@/lib/format';
 import s from './DailyChart.module.css';
 
 const HEIGHT = 300;
+const COMPACT_HEIGHT = 260;
 const PAD = { top: 16, right: 58, bottom: 28, left: 54 };
-const COMPACT_PAD = { top: 12, right: 40, bottom: 24, left: 40 };
+const COMPACT_PAD = { top: 12, right: 44, bottom: 24, left: 44 };
 const TIP_W = 216;
 const STACK = [
   { key: 'cacheRead', label: 'Cache read', color: 'var(--line-strong)' },
   { key: 'input', label: 'Input', color: 'var(--blue)' },
-  { key: 'output', label: 'Output', color: 'var(--accent-2)' },
+  { key: 'output', label: 'Output', color: 'var(--accent)' },
   { key: 'reasoning', label: 'Reasoning', color: 'var(--yellow)' },
 ] as const;
 const LEGEND = [
@@ -47,6 +48,7 @@ function usdTick(value: number): string {
 export function DailyChart({ daily }: { daily: DailyPoint[] }) {
   const plotRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const clipBase = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
 
@@ -93,45 +95,60 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
 
   const count = daily.length;
   const compact = width > 0 && width < 480;
+  const height = compact ? COMPACT_HEIGHT : HEIGHT;
   const pad = compact ? COMPACT_PAD : PAD;
   const hasData = stats.total > 0 || stats.peakCost > 0;
   const yMax = niceMax(Math.max(stats.stack, stats.total));
   const cMax = niceMax(stats.peakCost);
 
+  const innerH = height - pad.top - pad.bottom;
   const geo = useMemo(() => {
     const innerW = Math.max(0, width - pad.left - pad.right);
-    const innerH = HEIGHT - pad.top - pad.bottom;
     const step = count > 0 ? innerW / count : 0;
     // One day fills the plot: Today renders a single full-width bar.
     const barW = count === 1 ? innerW : Math.max(1, Math.min(48, step * 0.72));
-    return { innerW, innerH, step, barW, baseY: pad.top + innerH };
-  }, [compact, count, width]);
+    return { innerW, step, barW, baseY: pad.top + innerH };
+  }, [count, innerH, pad.left, pad.right, pad.top, width]);
 
   const bars = useMemo(() => {
     if (!hasData || geo.step <= 0) return null;
     return daily.map((day, index) => {
+      const parts = STACK.filter((series) => day[series.key] > 0);
+      if (parts.length === 0) return null;
+      const heights = parts.map((series) => Math.max(0.5, (day[series.key] / yMax) * innerH));
+      const full = heights.reduce((sum, value) => sum + value, 0);
+      const top = geo.baseY - full;
       const x = pad.left + index * geo.step + (geo.step - geo.barW) / 2;
+      const right = x + geo.barW;
+      // Round only the top corners: clip the stack to a rounded-top bar.
+      const r = Math.min(4, geo.barW / 2, full);
+      const clipId = `${clipBase}-${index}`;
       let y = geo.baseY;
       return (
         <g key={day.date}>
-          {STACK.map((series) => {
-            const value = day[series.key];
-            if (value <= 0) return null;
-            const height = Math.max(0.5, (value / yMax) * geo.innerH);
-            y -= height;
-            return <rect key={series.key} x={x} y={y} width={geo.barW} height={height} fill={series.color} />;
-          })}
+          <clipPath id={clipId}>
+            <path
+              d={`M${x},${geo.baseY} V${top + r} Q${x},${top} ${x + r},${top} H${right - r} Q${right},${top} ${right},${top + r} V${geo.baseY} Z`}
+            />
+          </clipPath>
+          <g clipPath={`url(#${clipId})`}>
+            {parts.map((series, partIndex) => {
+              const segment = heights[partIndex];
+              y -= segment;
+              return <rect key={series.key} x={x} y={y} width={geo.barW} height={segment} fill={series.color} />;
+            })}
+          </g>
         </g>
       );
     });
-  }, [geo, hasData, daily, yMax]);
+  }, [clipBase, geo, hasData, daily, innerH, pad.left, yMax]);
 
   const lines = useMemo(() => {
     if (!hasData || geo.step <= 0) return null;
     const x = (index: number) => pad.left + (index + 0.5) * geo.step;
-    const total = daily.map((day, i) => [x(i), geo.baseY - (day.tokens / yMax) * geo.innerH] as const);
+    const total = daily.map((day, i) => [x(i), geo.baseY - (day.tokens / yMax) * innerH] as const);
     const cost = cMax > 0
-      ? daily.map((day, i) => [x(i), geo.baseY - (day.cost / cMax) * geo.innerH] as const)
+      ? daily.map((day, i) => [x(i), geo.baseY - (day.cost / cMax) * innerH] as const)
       : null;
     return {
       total: total.map(([px, py]) => `${px},${py}`).join(' '),
@@ -139,7 +156,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
       totalPoint: total[0] ?? null,
       costPoint: cost?.[0] ?? null,
     };
-  }, [cMax, geo, hasData, daily, yMax]);
+  }, [cMax, geo, hasData, daily, innerH, pad.left, yMax]);
 
   const months = useMemo(() => {
     if (geo.step <= 0) return [];
@@ -154,7 +171,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
       lastKey = key;
       const x = pad.left + (index + 0.5) * geo.step;
       if (x - lastX < minSpacing) continue;
-      const month = monthFormat.format(parseDay(day.date)).toUpperCase();
+      const month = monthFormat.format(parseDay(day.date));
       ticks.push({ x, key, label: ticks.length === 0 || key.endsWith('-01') ? `${month} ${day.date.slice(2, 4)}` : month });
       lastX = x;
     }
@@ -163,8 +180,8 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
 
   const activeDay = active !== null ? (daily[active] ?? null) : null;
   const activeX = active !== null ? pad.left + (active + 0.5) * geo.step : 0;
-  const activeTotalY = activeDay ? geo.baseY - (activeDay.tokens / yMax) * geo.innerH : 0;
-  const activeCostY = activeDay && cMax > 0 ? geo.baseY - (activeDay.cost / cMax) * geo.innerH : 0;
+  const activeTotalY = activeDay ? geo.baseY - (activeDay.tokens / yMax) * innerH : 0;
+  const activeCostY = activeDay && cMax > 0 ? geo.baseY - (activeDay.cost / cMax) * innerH : 0;
   const tipLeft = Math.min(Math.max(activeX + 14, 8), Math.max(8, width - TIP_W - 8));
   const tipRows = activeDay
     ? [
@@ -202,14 +219,11 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
   return (
     <section className={s.panel} aria-labelledby="daily-title">
       <header className={s.head}>
-        <div className={s.headTop}>
-          <div>
-            <h2 className={s.title} id="daily-title">Daily usage</h2>
-            <p className={s.summary}>
-              {formatNumber(count)} {count === 1 ? 'day' : 'days'} · {formatTokens(stats.tokens)} tokens · {usd.format(stats.cost)}
-            </p>
-            <p className={s.meta}>Bars = tokens · line = cost</p>
-          </div>
+        <div className={s.headText}>
+          <h2 className={s.title} id="daily-title">Daily usage</h2>
+          <p className={s.summary}>
+            {formatNumber(count)} {count === 1 ? 'day' : 'days'} · {formatTokens(stats.tokens)} tokens · {usd.format(stats.cost)}
+          </p>
         </div>
         {hasData ? (
           <ul className={s.legend}>
@@ -224,7 +238,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
       </header>
 
       <div className={s.canvas}>
-        <div className={s.plot} ref={plotRef}>
+        <div className={s.plot} ref={plotRef} style={{ height }}>
           {!hasData ? (
             <p className={s.empty}>No usage in this window.</p>
           ) : width > 0 ? (
@@ -233,8 +247,8 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                 ref={svgRef}
                 className={s.chart}
                 width={width}
-                height={HEIGHT}
-                viewBox={`0 0 ${width} ${HEIGHT}`}
+                height={height}
+                viewBox={`0 0 ${width} ${height}`}
                 role="img"
                 tabIndex={0}
                 aria-label={`Daily token usage across ${count} ${count === 1 ? 'day' : 'days'}. Bars are tokens, the ivory line is total tokens, the accent line is cost. Use the arrow keys to inspect a day.`}
@@ -252,7 +266,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                 onKeyDown={handleKeyDown}
               >
                 {[0, 1, 2, 3, 4].map((tick) => {
-                  const y = pad.top + (geo.innerH * tick) / 4;
+                  const y = pad.top + (innerH * tick) / 4;
                   const showCost = cMax > 0 && (compact ? tick === 0 || tick === 4 : tick % 2 === 0);
                   return (
                     <g key={tick}>
@@ -289,7 +303,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                           strokeLinejoin="round" strokeLinecap="round" />
                       ) : null}
                       {lines.cost ? (
-                        <polyline points={lines.cost} fill="none" stroke="var(--accent)" strokeWidth={1.5}
+                        <polyline points={lines.cost} fill="none" stroke="var(--accent)" strokeWidth={2}
                           strokeLinejoin="round" strokeLinecap="round" />
                       ) : null}
                     </>
@@ -297,12 +311,12 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                 ) : null}
 
                 {count === 1 ? (
-                  <text x={pad.left + geo.innerW / 2} y={HEIGHT - 8} textAnchor="middle" className={s.axis}>
+                  <text x={pad.left + geo.innerW / 2} y={height - 8} textAnchor="middle" className={s.axis}>
                     {dayFormat.format(parseDay(daily[0].date))}
                   </text>
                 ) : (
                   months.map((tick) => (
-                    <text key={tick.key} x={tick.x} y={HEIGHT - 8} textAnchor="middle" className={s.axis}>
+                    <text key={tick.key} x={tick.x} y={height - 8} textAnchor="middle" className={s.axis}>
                       {tick.label}
                     </text>
                   ))

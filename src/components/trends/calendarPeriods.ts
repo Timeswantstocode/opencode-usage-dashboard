@@ -88,7 +88,7 @@ function labelFor(key: string, start: string, end: string, mode: CalendarMode): 
   if (mode === 'month' && start === `${key}-01` && end === monthEnd(key)) {
     return MONTH_FORMAT.format(new Date(`${key}-01T00:00:00.000Z`));
   }
-  return start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`;
+  return start === end ? formatDay(start) : `${formatDay(start)} - ${formatDay(end)}`;
 }
 
 /**

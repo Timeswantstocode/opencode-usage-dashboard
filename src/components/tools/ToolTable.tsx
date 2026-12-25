@@ -17,7 +17,7 @@ const SORT_OPTIONS: ReadonlyArray<{ key: SortKey; label: string }> = [
 
 /** `0.4 ms`, `83 ms`, `2.1 s`; null when the call carried no timestamps. */
 function formatMs(value: number | null): string {
-  if (value === null) return '—';
+  if (value === null) return '-';
   if (value < 1) return '0 ms';
   if (value < 1000) return `${Math.round(value)} ms`;
   return `${(value / 1000).toFixed(1)} s`;
@@ -88,11 +88,11 @@ export function ToolTable({ tools, shell }: ToolTableProps) {
   return (
     <section className={s.panel} aria-label="Tool reliability">
       <header className={s.head}>
-        <div>
-          <p className={s.eyebrow}>
-            Tool reliability
+        <div className={s.headText}>
+          <div className={s.titleRow}>
+            <h2 className={s.title}>Tool reliability</h2>
             <span className={s.tag}>Lifetime</span>
-          </p>
+          </div>
           <p className={s.note}>
             {formatNumber(tools.total)} calls · {formatNumber(tools.errors)} errors ·{' '}
             {formatPercent(tools.errorRate, 2)} error rate
@@ -284,8 +284,8 @@ export function ToolTable({ tools, shell }: ToolTableProps) {
           {rows.length} of {tools.items.length} tools
         </span>
         <span className={s.footerShell}>
-          shell (bash + shell) · {formatNumber(shell.calls)} calls · {formatNumber(shell.errors)}{' '}
-          errors · {formatPercent(shell.errorRate, 2)}
+          shell (bash + shell): {formatNumber(shell.calls)} calls, {formatNumber(shell.errors)}{' '}
+          errors, {formatPercent(shell.errorRate, 2)} error rate
         </span>
       </footer>
     </section>

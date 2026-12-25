@@ -88,25 +88,21 @@ const INSTA_HERO_BOXES = [
   { x: 546, y: 110, w: 486, h: 180, r: 14 },
 ];
 const INSTA_STRIP_BOX = { x: 128, y: 648, w: 824, h: 452, r: 14 };
-/** Field labels carry 0.12em of tracking; figures, legend and footer do not. */
-const TRACKING = 0.12;
-const BG = '#0A0A0A';
-const PANEL = '#141414';
-const EMPTY = '#1E1E1E';
-const LINE = '#282828';
+const BG = '#0A0A0B';
+const PANEL = '#141416';
+const EMPTY = '#1D1D1F';
+const ZERO = '#222225';
 const SHADOW_STONE = 'rgba(0,0,0,0.45)';
-const SHADOW_PAPER = 'rgba(20,20,19,0.10)';
-const INK = '#EEEEEE';
-const IVORY = '#FFF7F1';
-const MUTED = '#808080';
-const INK_SOFT = '#C9C7C3';
-const ACCENT = '#EC5B2B';
-const MONO = "Consolas, 'Cascadia Mono', 'Courier New', monospace";
-// Palatino has lining figures; Georgia's old-style figures give 4/5/7/9 a
-// different ascent and a descender, which makes a canvas hero look broken.
-const SERIF = "'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Times New Roman', serif";
+const SHADOW_PAPER = 'rgba(20,20,22,0.08)';
+const INK = '#F5F5F7';
+const IVORY = '#F5F5F7';
+const MUTED = '#98989D';
+const INK_SOFT = '#C7C7CC';
+const ACCENT = '#FF6B2C';
+// Sans display stack matching --sans; figures use tabular lining numerals.
+const SANS = "'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, sans-serif";
 const STAT_LABEL_WIDTH = 232;
-const MONTH_LABELS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 interface Palette {
   bg: string; panel: string; ink: string; ivory: string; muted: string; inkSoft: string; accent: string; empty: string; zero: string;
@@ -133,7 +129,7 @@ function readPalette(): Palette {
     // matches an --elem backdrop and is deliberately not a heat tint, so an
     // empty day never reads as level 1. The fallback is Stone's --line, for a
     // theme that predates the token.
-    zero: token('--cell-empty-box', LINE),
+    zero: token('--cell-empty-box', ZERO),
     shadow: theme === 'paper' ? SHADOW_PAPER : SHADOW_STONE,
     heat: HEAT_COLORS.map((fallback, index) => token(`--h${index}`, fallback)),
   };
@@ -157,43 +153,23 @@ function fillBox(ctx: CanvasRenderingContext2D, box: Box, fill: string, palette:
   ctx.restore();
 }
 
-function spacedWidth(ctx: CanvasRenderingContext2D, text: string, spacing: number): number {
-  let width = 0;
-  for (const character of text) width += ctx.measureText(character).width + spacing;
-  return Math.max(0, width - spacing);
-}
-
-function drawSpaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, spacing: number): void {
-  let cursor = x;
-  for (const character of text) {
-    ctx.fillText(character, cursor, y);
-    cursor += ctx.measureText(character).width + spacing;
-  }
-}
-
 /**
  * Largest integer size ≤ base whose width still fits `maxWidth`; never below
- * min. `tracking` is the letter spacing in px at `base`, scaled with the size,
- * and 0 means the text is drawn unspaced.
+ * min.
  */
 function fitSize(
   ctx: CanvasRenderingContext2D,
   text: string,
   font: (size: number) => string,
-  tracking: number,
   maxWidth: number,
   base: number,
   min: number,
 ): number {
-  const widthAt = (size: number): number => {
-    ctx.font = font(size);
-    const spacing = tracking * (size / base);
-    return spacing > 0 ? spacedWidth(ctx, text, spacing) : ctx.measureText(text).width;
-  };
   for (let size = Math.max(min, Math.floor(base)); size > min; size -= 1) {
-    if (widthAt(size) <= maxWidth) return size;
+    ctx.font = font(size);
+    if (ctx.measureText(text).width <= maxWidth) return size;
   }
-  widthAt(min);
+  ctx.font = font(min);
   return min;
 }
 
@@ -382,39 +358,35 @@ export async function downloadPng(share: ShareSnapshot): Promise<void> {
     });
     ctx.textBaseline = 'alphabetic';
 
-    // Wordmark, with the period in the single accent.
-    ctx.font = `500 20px ${MONO}`;
+    // Wordmark.
+    ctx.font = `650 20px ${SANS}`;
     ctx.fillStyle = palette.ivory;
-    const mark = 'opencode';
-    ctx.fillText(mark, 56, 58);
-    ctx.fillStyle = palette.accent;
-    ctx.fillText('.', 56 + ctx.measureText(mark).width, 58);
+    ctx.fillText('OCD', 56, 58);
 
     // Kicker, right-aligned inside the half the wordmark leaves free.
-    const kicker = `USAGE DASHBOARD / ${share.year || '—'}`;
-    const kickerSize = fitSize(ctx, kicker, (size) => `${size}px ${MONO}`, 2, WIDTH / 2 - 56, 11, 8);
-    const kickerSpacing = 2 * (kickerSize / 11);
-    ctx.font = `${kickerSize}px ${MONO}`;
+    const kicker = `Usage dashboard / ${share.year || '-'}`;
+    const kickerSize = fitSize(ctx, kicker, (size) => `500 ${size}px ${SANS}`, WIDTH / 2 - 56, 13, 9);
+    ctx.font = `500 ${kickerSize}px ${SANS}`;
     ctx.fillStyle = palette.muted;
-    drawSpaced(ctx, kicker, WIDTH - 56 - spacedWidth(ctx, kicker, kickerSpacing), 58, kickerSpacing);
+    ctx.fillText(kicker, WIDTH - 56 - ctx.measureText(kicker).width, 58);
 
     // Two heroes: the labels sit above their values, like the card does. The
     // figure is the active card's computed total, never the provider invoice.
     const metered = share.card === 'metered';
     const heroes = [
-      { label: 'TOKENS', value: share.tokensLabel },
-      { label: metered ? 'METERED COST' : 'ESTIMATED COST', value: share.costLabel },
+      { label: 'Tokens', value: share.tokensLabel },
+      { label: metered ? 'Metered cost' : 'Estimated cost', value: share.costLabel },
     ];
     heroes.forEach((hero, index) => {
       const x = 56 + index * 574;
       const room = (index === 0 ? 584 : 1160) - x - 16;
-      const labelSize = fitSize(ctx, hero.label, (size) => `${size}px ${MONO}`, 1.56, room, 13, 9);
-      ctx.fillStyle = palette.inkSoft;
-      ctx.font = `${labelSize}px ${MONO}`;
-      drawSpaced(ctx, hero.label, x, 128, 1.56 * (labelSize / 13));
-      const valueSize = fitSize(ctx, hero.value, (size) => `400 ${size}px ${SERIF}`, 0, room, 100, 40);
+      const labelSize = fitSize(ctx, hero.label, (size) => `500 ${size}px ${SANS}`, room, 14, 10);
+      ctx.fillStyle = palette.muted;
+      ctx.font = `500 ${labelSize}px ${SANS}`;
+      ctx.fillText(hero.label, x, 128);
+      const valueSize = fitSize(ctx, hero.value, (size) => `650 ${size}px ${SANS}`, room, 100, 40);
       ctx.fillStyle = palette.ivory;
-      ctx.font = `400 ${valueSize}px ${SERIF}`;
+      ctx.font = `650 ${valueSize}px ${SANS}`;
       ctx.fillText(hero.value, x, 216);
     });
 
@@ -425,13 +397,13 @@ export async function downloadPng(share: ShareSnapshot): Promise<void> {
       const x = DESKTOP_STAT_BOX.x + column * DESKTOP_STAT_BOX.column + 12;
       const labelY = DESKTOP_STAT_BOX.y + 20 + row * DESKTOP_STAT_BOX.row;
       const valueY = labelY + 26;
-      const labelSize = fitSize(ctx, stat.label, (size) => `${size}px ${MONO}`, 1.2, STAT_LABEL_WIDTH, 9, 7);
+      const labelSize = fitSize(ctx, stat.label, (size) => `500 ${size}px ${SANS}`, STAT_LABEL_WIDTH, 12, 8);
       ctx.fillStyle = palette.muted;
-      ctx.font = `${labelSize}px ${MONO}`;
-      drawSpaced(ctx, stat.label, x, labelY, 1.2 * (labelSize / 9));
-      const valueSize = fitSize(ctx, stat.value, (size) => `400 ${size}px ${SERIF}`, 0, STAT_LABEL_WIDTH, 27, 15);
+      ctx.font = `500 ${labelSize}px ${SANS}`;
+      ctx.fillText(stat.label, x, labelY);
+      const valueSize = fitSize(ctx, stat.value, (size) => `600 ${size}px ${SANS}`, STAT_LABEL_WIDTH, 27, 15);
       ctx.fillStyle = palette.ink;
-      ctx.font = `400 ${valueSize}px ${SERIF}`;
+      ctx.font = `600 ${valueSize}px ${SANS}`;
       ctx.fillText(stat.value, x, valueY);
     });
 
@@ -451,25 +423,27 @@ export async function downloadPng(share: ShareSnapshot): Promise<void> {
       const y = DESKTOP_GRID_TOP + (index % 7) * step;
       ctx.globalAlpha = day !== null && day.level > 0 && outsideRange(day, share) ? 0.22 : 1;
       ctx.fillStyle = day && day.level > 0 ? palette.heat[day.level] : palette.zero;
-      ctx.fillRect(x, y, DESKTOP_CELL, DESKTOP_CELL);
+      ctx.beginPath();
+      ctx.roundRect(x, y, DESKTOP_CELL, DESKTOP_CELL, 3);
+      ctx.fill();
     });
     ctx.globalAlpha = 1;
 
     // Footer: the selected range, never a lifetime span.
-    const footerSize = fitSize(ctx, share.footer, (size) => `${size}px ${MONO}`, 0, 1088, 10, 8);
+    const footerSize = fitSize(ctx, share.footer, (size) => `500 ${size}px ${SANS}`, 1088, 11, 9);
     ctx.fillStyle = palette.muted;
-    ctx.font = `${footerSize}px ${MONO}`;
+    ctx.font = `500 ${footerSize}px ${SANS}`;
     ctx.fillText(share.footer, 56, 590);
 
     // The model rides the footer's baseline on the right: this card has no band
-    // to carry it. It keeps a 32px gutter from the range, easing from 10px to
-    // 8px and only trimming when even that cannot fit.
+    // to carry it. It keeps a 32px gutter from the range, easing from 11px to
+    // 9px and only trimming when even that cannot fit.
     if (share.topModelEntry) {
       const right = WIDTH - 56;
       const room = right - (56 + ctx.measureText(share.footer).width) - 32;
-      let entry = `TOP MODEL · ${share.topModelEntry.name}`;
-      const entrySize = fitSize(ctx, entry, (size) => `${size}px ${MONO}`, 0, room, 10, 8);
-      ctx.font = `${entrySize}px ${MONO}`;
+      let entry = `Top model · ${share.topModelEntry.name}`;
+      const entrySize = fitSize(ctx, entry, (size) => `500 ${size}px ${SANS}`, room, 11, 9);
+      ctx.font = `500 ${entrySize}px ${SANS}`;
       if (ctx.measureText(entry).width > room) {
         while (entry.length > 0 && ctx.measureText(`${entry}…`).width > room) entry = entry.slice(0, -1);
         entry = `${entry.trimEnd()}…`;
@@ -544,55 +518,51 @@ export async function downloadInstagram(share: ShareSnapshot): Promise<void> {
 
     const right = INSTA_WIDTH - INSTA_MARGIN;
 
-    // Wordmark, with the period in the single accent.
-    ctx.font = `500 26px ${MONO}`;
+    // Wordmark.
+    ctx.font = `650 26px ${SANS}`;
     ctx.fillStyle = palette.ivory;
-    const mark = 'opencode';
-    ctx.fillText(mark, INSTA_MARGIN, 64);
-    ctx.fillStyle = palette.accent;
-    ctx.fillText('.', INSTA_MARGIN + ctx.measureText(mark).width, 64);
+    ctx.fillText('OCD', INSTA_MARGIN, 64);
 
     // Kicker, right-aligned on the wordmark's baseline.
-    ctx.font = `12px ${MONO}`;
+    ctx.font = `500 13px ${SANS}`;
     ctx.fillStyle = palette.muted;
-    const kicker = `USAGE DASHBOARD / ${share.year || '—'}`;
-    drawSpaced(ctx, kicker, right - spacedWidth(ctx, kicker, 2), 64, 2);
+    const kicker = `Usage dashboard / ${share.year || '-'}`;
+    ctx.fillText(kicker, right - ctx.measureText(kicker).width, 64);
 
     // Both heroes share one row, labels above their figures. The figure is the
     // active card's computed total, never the provider invoice. Each figure
     // shrinks inside its own box; a long total never crosses the gutter.
     const metered = share.card === 'metered';
     const heroes = [
-      { x: INSTA_MARGIN, label: 'TOKENS', value: share.tokensLabel },
-      { x: INSTA_HERO_SPLIT, label: metered ? 'METERED COST' : 'ESTIMATED COST', value: share.costLabel },
+      { x: INSTA_MARGIN, label: 'Tokens', value: share.tokensLabel },
+      { x: INSTA_HERO_SPLIT, label: metered ? 'Metered cost' : 'Estimated cost', value: share.costLabel },
     ];
     heroes.forEach((hero, index) => {
       const room = (index === 0 ? 526 : 1032) - hero.x - 16;
-      const labelSize = fitSize(ctx, hero.label, (size) => `${size}px ${MONO}`, 16 * TRACKING, room, 16, 12);
-      ctx.fillStyle = palette.inkSoft;
-      ctx.font = `${labelSize}px ${MONO}`;
-      drawSpaced(ctx, hero.label, hero.x, INSTA_HERO_LABEL_Y, 16 * TRACKING * (labelSize / 16));
-      const valueSize = fitSize(ctx, hero.value, (size) => `400 ${size}px ${SERIF}`, 0, room, 132, 60);
+      const labelSize = fitSize(ctx, hero.label, (size) => `500 ${size}px ${SANS}`, room, 16, 12);
+      ctx.fillStyle = palette.muted;
+      ctx.font = `500 ${labelSize}px ${SANS}`;
+      ctx.fillText(hero.label, hero.x, INSTA_HERO_LABEL_Y);
+      const valueSize = fitSize(ctx, hero.value, (size) => `650 ${size}px ${SANS}`, room, 132, 60);
       ctx.fillStyle = palette.ivory;
-      ctx.font = `400 ${valueSize}px ${SERIF}`;
+      ctx.font = `650 ${valueSize}px ${SANS}`;
       ctx.fillText(hero.value, hero.x, INSTA_HERO_VALUE_Y);
     });
 
     // The same 8 adaptive cells, 50px figures on 12px labels. Labels are
     // single-line and shrink before they can cross their box; figures fit per
-    // cell, so `11:00–12:00` only eases down as far as it needs.
+    // cell, so `11:00-12:00` only eases down as far as it needs.
     share.stats.forEach((stat, index) => {
       const column = index % 4;
       const row = INSTA_STAT_ROWS[Math.floor(index / 4)] ?? INSTA_STAT_ROWS[0];
       const x = INSTA_STAT_LEFT + column * INSTA_STAT_COLUMN + 16;
-      const label = stat.label.toUpperCase();
-      const labelSize = fitSize(ctx, label, (size) => `${size}px ${MONO}`, 12 * TRACKING, INSTA_STAT_ROOM, 12, 9);
+      const labelSize = fitSize(ctx, stat.label, (size) => `500 ${size}px ${SANS}`, INSTA_STAT_ROOM, 12, 9);
       ctx.fillStyle = palette.muted;
-      ctx.font = `${labelSize}px ${MONO}`;
-      drawSpaced(ctx, label, x, row.labelY, 12 * TRACKING * (labelSize / 12));
-      const valueSize = fitSize(ctx, stat.value, (size) => `400 ${size}px ${SERIF}`, 0, INSTA_STAT_ROOM, 50, 26);
+      ctx.font = `500 ${labelSize}px ${SANS}`;
+      ctx.fillText(stat.label, x, row.labelY);
+      const valueSize = fitSize(ctx, stat.value, (size) => `600 ${size}px ${SANS}`, INSTA_STAT_ROOM, 50, 26);
       ctx.fillStyle = palette.ink;
-      ctx.font = `400 ${valueSize}px ${SERIF}`;
+      ctx.font = `600 ${valueSize}px ${SANS}`;
       ctx.fillText(stat.value, x, row.valueY);
     });
 
@@ -608,7 +578,9 @@ export async function downloadInstagram(share: ShareSnapshot): Promise<void> {
       const y = INSTA_GRID_TOP + (index % 7) * INSTA_STEP;
       ctx.globalAlpha = day !== null && day.level > 0 && outsideRange(day, share) ? 0.22 : 1;
       ctx.fillStyle = day && day.level > 0 ? palette.heat[day.level] : palette.zero;
-      ctx.fillRect(x, y, INSTA_CELL, INSTA_CELL);
+      ctx.beginPath();
+      ctx.roundRect(x, y, INSTA_CELL, INSTA_CELL, 4);
+      ctx.fill();
     });
     ctx.globalAlpha = 1;
 
@@ -616,33 +588,32 @@ export async function downloadInstagram(share: ShareSnapshot): Promise<void> {
     // above their first column and the grid opens below them.
     const months = monthStarts(windowStart(today));
     ctx.fillStyle = palette.muted;
-    ctx.font = `14px ${MONO}`;
-    const span = 'LAST 3 MONTHS';
-    drawSpaced(ctx, span, INSTA_MARGIN, INSTA_CAPTION_Y, 14 * TRACKING);
-    ctx.font = `12px ${MONO}`;
-    months.forEach((month) => drawSpaced(ctx, month.label, INSTA_GRID_LEFT + month.column * INSTA_STEP, INSTA_MONTH_Y, 12 * TRACKING));
+    ctx.font = `600 14px ${SANS}`;
+    ctx.fillText('Last 3 months', INSTA_MARGIN, INSTA_CAPTION_Y);
+    ctx.font = `500 12px ${SANS}`;
+    months.forEach((month) => ctx.fillText(month.label, INSTA_GRID_LEFT + month.column * INSTA_STEP, INSTA_MONTH_Y));
 
     // Weekday gutter: Monday-first rows, every other row labelled at its centre.
     ctx.save();
     ctx.textBaseline = 'middle';
-    ctx.font = `12px ${MONO}`;
-    ['MON', 'WED', 'FRI'].forEach((label, index) => {
-      drawSpaced(ctx, label, INSTA_MARGIN, INSTA_GRID_TOP + index * 2 * INSTA_STEP + INSTA_CELL / 2, 12 * TRACKING);
+    ctx.font = `500 12px ${SANS}`;
+    ['Mon', 'Wed', 'Fri'].forEach((label, index) => {
+      ctx.fillText(label, INSTA_MARGIN, INSTA_GRID_TOP + index * 2 * INSTA_STEP + INSTA_CELL / 2);
     });
     ctx.restore();
 
     // Active days and longest run, left on the legend's baseline. The summary
     // fits into the 700px left of the legend; the legend keeps its 12px metric.
     const summary = activitySummary(share.days);
-    const summaryText = `${summary.activeDays} ACTIVE DAYS · ${summary.streak}-DAY STREAK`;
-    const summarySize = fitSize(ctx, summaryText, (size) => `${size}px ${MONO}`, 0, 700, 12, 9);
+    const summaryText = `${summary.activeDays} active days · ${summary.streak}-day streak`;
+    const summarySize = fitSize(ctx, summaryText, (size) => `500 ${size}px ${SANS}`, 700, 13, 10);
     ctx.fillStyle = palette.muted;
-    ctx.font = `${summarySize}px ${MONO}`;
+    ctx.font = `500 ${summarySize}px ${SANS}`;
     ctx.fillText(summaryText, INSTA_MARGIN, INSTA_LEGEND_Y);
 
     // GitHub-style legend, right-aligned to the grid's edge. Positions run
     // right to left so `More` ends exactly at x=940.
-    ctx.font = `12px ${MONO}`;
+    ctx.font = `500 12px ${SANS}`;
     const swatches = [palette.zero, palette.heat[1], palette.heat[2], palette.heat[3], palette.heat[4]];
     const moreWidth = ctx.measureText('More').width;
     const moreX = INSTA_GRID_RIGHT - moreWidth;
@@ -669,14 +640,14 @@ export async function downloadInstagram(share: ShareSnapshot): Promise<void> {
     // 1232 ink line, so a one-line value sits as low as a wrapped pair's
     // optical middle and the row's three centres line up.
     const bandCells = [
-      { label: 'TOP PROJECT', empty: !share.topProjectEntry, value: share.topProjectEntry ? share.topProjectEntry.name : '—' },
-      { label: 'TOP MODEL', empty: !share.topModelEntry, value: share.topModelEntry ? share.topModelEntry.name : '—' },
-      { label: 'MESSAGES', empty: false, value: formatNumber(share.messages) },
+      { label: 'Top project', empty: !share.topProjectEntry, value: share.topProjectEntry ? share.topProjectEntry.name : '-' },
+      { label: 'Top model', empty: !share.topModelEntry, value: share.topModelEntry ? share.topModelEntry.name : '-' },
+      { label: 'Messages', empty: false, value: formatNumber(share.messages) },
     ];
     const bandRoom = INSTA_BAND_W - INSTA_BAND_PAD * 2;
     let bandSize = 16;
     for (let size = 28; size >= 16; size -= 1) {
-      ctx.font = `400 ${size}px ${SERIF}`;
+      ctx.font = `650 ${size}px ${SANS}`;
       const fits = bandCells.every((cell) => {
         const lines = wrapToLines(ctx, cell.value, bandRoom, 3);
         if (lines.length > 2) return false;
@@ -692,10 +663,10 @@ export async function downloadInstagram(share: ShareSnapshot): Promise<void> {
     bandCells.forEach((cell, index) => {
       const box = INSTA_BAND_BOXES[index];
       ctx.fillStyle = palette.muted;
-      ctx.font = `10px ${MONO}`;
-      drawSpaced(ctx, cell.label, box.x + INSTA_BAND_PAD, INSTA_BAND_LABEL_Y, 10 * TRACKING);
+      ctx.font = `500 11px ${SANS}`;
+      ctx.fillText(cell.label, box.x + INSTA_BAND_PAD, INSTA_BAND_LABEL_Y);
       ctx.fillStyle = cell.empty ? palette.muted : palette.ink;
-      ctx.font = `400 ${bandSize}px ${SERIF}`;
+      ctx.font = `650 ${bandSize}px ${SANS}`;
       const lines = wrapToLines(ctx, cell.value, bandRoom, 2);
       // The block is vertically centred in the cell below the label — not hung
       // under the label — so a single line sits at the wrapped pair's optical middle.
@@ -706,9 +677,9 @@ export async function downloadInstagram(share: ShareSnapshot): Promise<void> {
     });
 
     // Footer: the selected range, never a lifetime span.
-    const footerSize = fitSize(ctx, share.footer, (size) => `${size}px ${MONO}`, 0, right - INSTA_MARGIN, 12, 9);
+    const footerSize = fitSize(ctx, share.footer, (size) => `500 ${size}px ${SANS}`, right - INSTA_MARGIN, 12, 9);
     ctx.fillStyle = palette.muted;
-    ctx.font = `${footerSize}px ${MONO}`;
+    ctx.font = `500 ${footerSize}px ${SANS}`;
     ctx.fillText(share.footer, INSTA_MARGIN, INSTA_FOOTER_Y);
 
     // The filename follows the export's local day, like the CSV exports, not

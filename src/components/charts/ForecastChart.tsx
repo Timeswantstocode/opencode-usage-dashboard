@@ -44,7 +44,7 @@ export type ForecastChartPoint = {
   key: string;
   /** Short label used for x ticks (e.g. '1', 'Mon', 'Jan', '8a'). */
   axisLabel: string;
-  /** Full tooltip title (e.g. 'Fri, Dec 25, 2026', '2 PM – 3 PM'). */
+  /** Full tooltip title (e.g. 'Fri, Dec 25, 2026', '2 PM to 3 PM'). */
   tipTitle: string;
   /** Cumulative actual up to and including this slot (elapsed/now slots). */
   actualCum: number | null;

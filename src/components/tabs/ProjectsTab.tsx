@@ -53,38 +53,6 @@ export function ProjectsTab({ data, activeProject, onSelectProject }: ProjectsTa
 
   return (
     <section className={styles.tab} aria-label="Project token usage">
-      <header className={styles.header}>
-        <p className={styles.explainer}>Attributed from file paths in tool calls.</p>
-      </header>
-
-      <dl className={styles.strip}>
-        <div className={styles.stripItem}>
-          <dt className={styles.stripLabel}>Projects</dt>
-          <dd className={styles.stripValue}>{showDetail ? data.projects.length : ranked.length}</dd>
-        </div>
-        <div className={styles.stripItem}>
-          <dt className={styles.stripLabel}>
-            {showDetail ? 'Project · share of all tokens' : 'Top project'}
-          </dt>
-          <dd className={styles.stripValue}>
-            {top ? (
-              <>
-                <span className={styles.stripName}>{top.name}</span>
-                <span className={styles.stripShare}>{formatPercent(top.share)}</span>
-              </>
-            ) : (
-              '—'
-            )}
-          </dd>
-        </div>
-        <div className={styles.stripItem}>
-          <dt className={styles.stripLabel}>Top 3 share</dt>
-          <dd className={styles.stripValue}>
-            {!showDetail && ranked.length > 0 ? formatPercent(topThreeShare) : '—'}
-          </dd>
-        </div>
-      </dl>
-
       {showDetail ? (
         <section className={styles.detail} aria-label={`${detailName} project detail`}>
           <div className={styles.detailHead}>
@@ -112,7 +80,7 @@ export function ProjectsTab({ data, activeProject, onSelectProject }: ProjectsTa
               </dd>
             </div>
             <div className={styles.statCell}>
-              <dt className={styles.statLabel}>Estimated cost</dt>
+              <dt className={styles.statLabel}>Cost</dt>
               <dd className={styles.statValue}>{formatCost(detailCost)}</dd>
             </div>
             <div className={styles.statCell}>
@@ -185,169 +153,199 @@ export function ProjectsTab({ data, activeProject, onSelectProject }: ProjectsTa
           ) : (
             <p className={styles.emptyNote}>No activity in this range.</p>
           )}
-
-          <p className={styles.detailHint}>
-            Showing this project only. Clear the filter to pick another project.
-          </p>
         </section>
       ) : null}
 
-      <table className={styles.table}>
-        <caption className="sr-only">
-          Project token usage ranked by tokens, with unattributed GitHub root sessions last.
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col" className={`${styles.right} ${styles.rankCol}`} aria-label="Rank">
-              #
-            </th>
-            <th scope="col" className={styles.colProject}>
-              Project
-            </th>
-            <th scope="col" className={`${styles.right} ${styles.colTokens}`}>
-              Tokens
-            </th>
-            <th scope="col" className={`${styles.right} ${styles.colCost}`}>
-              Cost
-            </th>
-            <th scope="col" className={`${styles.right} ${styles.hideSm} ${styles.colSessions}`}>
-              Sessions
-            </th>
-            <th scope="col" className={`${styles.right} ${styles.hideMd} ${styles.colMessages}`}>
-              Messages
-            </th>
-            <th scope="col" className={`${styles.right} ${styles.colShare}`}>
-              Share
-            </th>
-            <th scope="col" className={`${styles.right} ${styles.hideSm} ${styles.colLastUsed}`}>
-              Last used
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+      <div className={styles.panel}>
+        <header className={styles.header}>
+          <p className={styles.explainer}>By file path in tool calls.</p>
+
+          <dl className={styles.strip}>
+            <div className={styles.stripItem}>
+              <dt className={styles.stripLabel}>Projects</dt>
+              <dd className={styles.stripValue}>
+                {showDetail ? data.projects.length : ranked.length}
+              </dd>
+            </div>
+            <div className={styles.stripItem}>
+              <dt className={styles.stripLabel}>{showDetail ? 'Project' : 'Top project'}</dt>
+              <dd className={styles.stripValue}>
+                {top ? (
+                  <>
+                    <span className={styles.stripName}>{top.name}</span>
+                    <span className={styles.stripShare}>{formatPercent(top.share)}</span>
+                  </>
+                ) : (
+                  '-'
+                )}
+              </dd>
+            </div>
+            <div className={styles.stripItem}>
+              <dt className={styles.stripLabel}>Top 3 share</dt>
+              <dd className={styles.stripValue}>
+                {!showDetail && ranked.length > 0 ? formatPercent(topThreeShare) : '-'}
+              </dd>
+            </div>
+          </dl>
+        </header>
+
+        <table className={styles.table}>
+          <caption className="sr-only">
+            Project token usage ranked by tokens, with unattributed GitHub root sessions last.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" className={`${styles.right} ${styles.rankCol}`} aria-label="Rank">
+                #
+              </th>
+              <th scope="col" className={styles.colProject}>
+                Project
+              </th>
+              <th scope="col" className={`${styles.right} ${styles.colTokens}`}>
+                Tokens
+              </th>
+              <th scope="col" className={`${styles.right} ${styles.colCost}`}>
+                Cost
+              </th>
+              <th scope="col" className={`${styles.right} ${styles.hideSm} ${styles.colSessions}`}>
+                Sessions
+              </th>
+              <th scope="col" className={`${styles.right} ${styles.hideMd} ${styles.colMessages}`}>
+                Messages
+              </th>
+              <th scope="col" className={`${styles.right} ${styles.colShare}`}>
+                Share
+              </th>
+              <th scope="col" className={`${styles.right} ${styles.hideSm} ${styles.colLastUsed}`}>
+                Last used
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <EmptyRow colSpan={COLUMN_COUNT}>No project activity in this range.</EmptyRow>
+            ) : (
+              rows.map((project, index) => {
+                const isRoot = project.slug === 'root';
+                const isActive = project.slug === activeProject;
+                const rowClass = [styles.row, isRoot && styles.root, isActive && styles.active]
+                  .filter(Boolean)
+                  .join(' ');
+
+                return (
+                  <tr
+                    key={project.slug}
+                    className={rowClass}
+                    onClick={() => setSelectedSlug(project.slug)}
+                  >
+                    <td className={styles.rank}>{isRoot ? '-' : index + 1}</td>
+                    <td className={styles.projectCell}>
+                      <button
+                        type="button"
+                        className={styles.projectButton}
+                        aria-haspopup="dialog"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedSlug(project.slug);
+                        }}
+                      >
+                        <span className={styles.projectName}>{project.name}</span>
+                        <span className={styles.bar} aria-hidden="true">
+                          <span
+                            className={styles.barFill}
+                            style={{ width: `${project.share * 100}%` }}
+                          />
+                        </span>
+                      </button>
+                    </td>
+                    <td className={styles.num} data-tip={`${formatNumber(project.tokens)} tokens`}>
+                      {formatTokensShort(project.tokens)}
+                    </td>
+                    <td className={styles.num}>{formatCost(project.cost)}</td>
+                    <td className={`${styles.num} ${styles.hideSm}`}>
+                      {formatNumber(project.sessions)}
+                    </td>
+                    <td className={`${styles.num} ${styles.hideMd}`}>
+                      {formatNumber(project.messages)}
+                    </td>
+                    <td className={styles.num}>{formatPercent(project.share)}</td>
+                    <td
+                      className={`${styles.num} ${styles.hideSm}`}
+                      data-tip={formatLocal(Date.parse(project.lastUsed))}
+                    >
+                      {formatAgo(project.lastUsed, clock)}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+
+        <ul className={styles.cardList} aria-label="Projects ranked by tokens">
           {rows.length === 0 ? (
-            <EmptyRow colSpan={COLUMN_COUNT}>No project activity in this range.</EmptyRow>
+            <li className={styles.cardEmpty}>No project activity in this range.</li>
           ) : (
             rows.map((project, index) => {
               const isRoot = project.slug === 'root';
               const isActive = project.slug === activeProject;
-              const rowClass = [styles.row, isRoot && styles.root, isActive && styles.active]
+              const cardClass = [styles.card, isRoot && styles.root, isActive && styles.active]
                 .filter(Boolean)
                 .join(' ');
 
               return (
-                <tr
-                  key={project.slug}
-                  className={rowClass}
-                  onClick={() => setSelectedSlug(project.slug)}
-                >
-                  <td className={styles.rank}>{isRoot ? '—' : index + 1}</td>
-                  <td className={styles.projectCell}>
-                    <button
-                      type="button"
-                      className={styles.projectButton}
-                      aria-haspopup="dialog"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setSelectedSlug(project.slug);
-                      }}
-                    >
-                      <span className={styles.projectName}>{project.name}</span>
-                      <span className={styles.bar} aria-hidden="true">
-                        <span
-                          className={styles.barFill}
-                          style={{ width: `${project.share * 100}%` }}
-                        />
-                      </span>
-                    </button>
-                  </td>
-                  <td className={styles.num} data-tip={`${formatNumber(project.tokens)} tokens`}>
-                    {formatTokensShort(project.tokens)}
-                  </td>
-                  <td className={styles.num}>{formatCost(project.cost)}</td>
-                  <td className={`${styles.num} ${styles.hideSm}`}>
-                    {formatNumber(project.sessions)}
-                  </td>
-                  <td className={`${styles.num} ${styles.hideMd}`}>
-                    {formatNumber(project.messages)}
-                  </td>
-                  <td className={styles.num}>{formatPercent(project.share)}</td>
-                  <td
-                    className={`${styles.num} ${styles.hideSm}`}
-                    data-tip={formatLocal(Date.parse(project.lastUsed))}
+                <li key={project.slug}>
+                  <button
+                    type="button"
+                    className={cardClass}
+                    aria-haspopup="dialog"
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={() => setSelectedSlug(project.slug)}
                   >
-                    {formatAgo(project.lastUsed, clock)}
-                  </td>
-                </tr>
+                    <span className={styles.cardHead}>
+                      <span className={styles.cardRank}>{isRoot ? '-' : index + 1}</span>
+                      <span className={styles.cardName}>{project.name}</span>
+                      {isActive ? <span className={styles.cardBadge}>Active</span> : null}
+                    </span>
+                    <span className={styles.cardStats}>
+                      <span className={styles.cardStat}>
+                        <span className={styles.cardLabel}>Tokens</span>
+                        <span
+                          className={styles.cardValue}
+                          data-tip={`${formatNumber(project.tokens)} tokens`}
+                        >
+                          {formatTokensShort(project.tokens)}
+                        </span>
+                      </span>
+                      <span className={styles.cardStat}>
+                        <span className={styles.cardLabel}>Cost</span>
+                        <span className={styles.cardValue}>{formatCost(project.cost)}</span>
+                      </span>
+                      <span className={styles.cardStat}>
+                        <span className={styles.cardLabel}>Share</span>
+                        <span className={styles.cardValue}>{formatPercent(project.share)}</span>
+                      </span>
+                    </span>
+                    <span className={styles.cardBar} aria-hidden="true">
+                      <span
+                        className={styles.cardBarFill}
+                        style={{ width: `${project.share * 100}%` }}
+                      />
+                    </span>
+                    <span className={styles.cardMeta}>
+                      <span>{formatNumber(project.sessions)} sessions</span>
+                      <span aria-hidden="true"> · </span>
+                      <span data-tip={formatLocal(Date.parse(project.lastUsed))}>
+                        {formatAgo(project.lastUsed, clock)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
               );
             })
           )}
-        </tbody>
-      </table>
-
-      <ul className={styles.cardList} aria-label="Projects ranked by tokens">
-        {rows.length === 0 ? (
-          <li className={styles.cardEmpty}>No project activity in this range.</li>
-        ) : (
-          rows.map((project, index) => {
-            const isRoot = project.slug === 'root';
-            const isActive = project.slug === activeProject;
-            const cardClass = [styles.card, isRoot && styles.root, isActive && styles.active]
-              .filter(Boolean)
-              .join(' ');
-
-            return (
-              <li key={project.slug}>
-                <button
-                  type="button"
-                  className={cardClass}
-                  aria-haspopup="dialog"
-                  aria-current={isActive ? 'true' : undefined}
-                  onClick={() => setSelectedSlug(project.slug)}
-                >
-                  <span className={styles.cardHead}>
-                    <span className={styles.cardRank}>{isRoot ? '—' : index + 1}</span>
-                    <span className={styles.cardName}>{project.name}</span>
-                    {isActive ? <span className={styles.cardBadge}>Active</span> : null}
-                  </span>
-                  <span className={styles.cardStats}>
-                    <span className={styles.cardStat}>
-                      <span className={styles.cardLabel}>Tokens</span>
-                      <span
-                        className={styles.cardValue}
-                        data-tip={`${formatNumber(project.tokens)} tokens`}
-                      >
-                        {formatTokensShort(project.tokens)}
-                      </span>
-                    </span>
-                    <span className={styles.cardStat}>
-                      <span className={styles.cardLabel}>Cost</span>
-                      <span className={styles.cardValue}>{formatCost(project.cost)}</span>
-                    </span>
-                    <span className={styles.cardStat}>
-                      <span className={styles.cardLabel}>Share</span>
-                      <span className={styles.cardValue}>{formatPercent(project.share)}</span>
-                    </span>
-                  </span>
-                  <span className={styles.cardBar} aria-hidden="true">
-                    <span
-                      className={styles.cardBarFill}
-                      style={{ width: `${project.share * 100}%` }}
-                    />
-                  </span>
-                  <span className={styles.cardMeta}>
-                    <span>{formatNumber(project.sessions)} sessions</span>
-                    <span aria-hidden="true"> · </span>
-                    <span data-tip={formatLocal(Date.parse(project.lastUsed))}>
-                      {formatAgo(project.lastUsed, clock)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })
-        )}
-      </ul>
+        </ul>
+      </div>
 
       {drawerProject ? (
         <ProjectDrawer

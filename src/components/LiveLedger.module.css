@@ -2,31 +2,31 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 24px;
+  gap: 8px 28px;
   min-width: 0;
-  padding: 9px 16px;
-  overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  font-family: var(--mono);
+  padding: 2px 4px;
+  font-family: var(--sans);
   font-variant-numeric: tabular-nums;
 }
 
 .live {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  padding: 4px 11px 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--elem);
   color: var(--ink-soft);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  line-height: 15px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
 }
 
 .dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   animation: pulse 2s ease-in-out infinite;
 }
@@ -34,23 +34,23 @@
 .item {
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
-  font-size: 11px;
-  line-height: 15px;
 }
 
 .label {
   color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
 .value {
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -60,7 +60,7 @@
     opacity: 1;
   }
   50% {
-    opacity: 0.25;
+    opacity: 0.3;
   }
 }
 
@@ -72,7 +72,7 @@
 
 @media (max-width: 700px) {
   .strip {
-    gap: 6px 16px;
+    gap: 8px 18px;
   }
 }
 
@@ -81,31 +81,26 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: 8px 12px;
-    padding: 10px 12px;
-    overflow: visible;
+    gap: 10px 12px;
+    padding: 2px 2px 0;
   }
 
   .live {
     grid-column: 1 / -1;
-    font-size: 11px;
+    justify-self: start;
   }
 
   .item {
     flex-direction: column;
     align-items: flex-start;
-    flex-wrap: nowrap;
-    gap: 2px;
+    gap: 1px;
   }
 
   .label {
-    font-size: 10px;
-    letter-spacing: 0.08em;
     white-space: normal;
   }
 
   .value {
-    font-size: 12px;
     white-space: normal;
     overflow-wrap: anywhere;
   }

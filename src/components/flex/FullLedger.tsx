@@ -39,10 +39,8 @@ export function FullLedger({ rows }: { rows: LedgerRow[] }) {
         })}
       </dl>
       <p className={s.note}>
-        Cache savings = cacheRead × (input rate − cache rate) on the active card. Hours active merges overlapping
-        session intervals with an 8h idle cap; session durations are raw and idle-inclusive. Local time Asia/Kathmandu.
-        Deltas compare the last half of the selected range with the first half; session deltas sum daily distinct
-        sessions.
+        Deltas compare the last half of the selected range with the first half; durations include idle time and
+        times are local.
       </p>
     </div>
   );

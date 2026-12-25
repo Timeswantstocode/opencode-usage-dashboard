@@ -195,7 +195,7 @@ export function Calendar365({
             Activity
           </h2>
           <p className={s.meta}>
-            365 days · year view · {formatNumber(activity.activeDays)} active
+            365 days · {formatNumber(activity.activeDays)} active
           </p>
         </div>
         {hasData ? (
@@ -223,7 +223,7 @@ export function Calendar365({
           <p className={s.empty}>No activity recorded yet.</p>
         ) : (
           <>
-            <p className={s.hint}>Swipe sideways to see the full year →</p>
+            <p className={s.hint}>Swipe to see the full year</p>
             <div className={s.frame} ref={frameRef}>
               <div className={s.dayLabels} aria-hidden="true">
                 {DAY_LABELS.map((label, index) => (

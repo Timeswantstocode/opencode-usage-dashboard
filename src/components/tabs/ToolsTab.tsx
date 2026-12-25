@@ -186,11 +186,11 @@ export function ToolsTab({
       return (
         <div className={s.stack}>
           <section className="error" role="alert">
-            <p className="eyebrow">extras unavailable</p>
-            <p>The tool and code analytics endpoint did not answer. The tab keeps retrying.</p>
+            <h2 className={s.errorTitle}>Tools unavailable</h2>
+            <p>Tool and code analytics did not answer. Retrying.</p>
             <p>
               <button type="button" className="button" onClick={() => void load()}>
-                Retry now
+                Retry
               </button>
             </p>
           </section>
@@ -207,17 +207,12 @@ export function ToolsTab({
     <div className={s.stack}>
       <section className={s.panel} aria-label="Tool and turn summary">
         <header className={s.head}>
-          <div className={s.headText}>
-            <h2 className={s.title}>Tools &amp; output</h2>
-            <p className={s.explainer}>
-              Every assistant turn and tool call in the local OpenCode database.
-            </p>
-          </div>
+          <h2 className={s.title}>Tools &amp; output</h2>
           <div className={s.status}>
             {data.stale ? <span className={s.stale}>stale</span> : null}
             {status === 'error' ? <span className={s.offline}>reconnecting</span> : null}
             <span className={s.clock}>
-              {Number.isNaN(clock) ? '—' : formatAgo(data.generatedAt)}
+              {Number.isNaN(clock) ? '-' : formatAgo(data.generatedAt)}
             </span>
           </div>
         </header>

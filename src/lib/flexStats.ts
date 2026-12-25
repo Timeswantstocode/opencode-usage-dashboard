@@ -1,6 +1,5 @@
 /** Derivation layer for the Records tab: pure, payload-only, finite, empty-safe. */
 import { formatDuration, formatNumber, formatPercent, formatTokens, formatUsd } from './format';
-import { formatWindow } from './range';
 import { localDayKey } from './time';
 import type { CalendarDay, CardId, DailyPoint, HourlyPoint, ModelStat, ProjectStat, Rate, SessionStat, StatsResponse } from './types';
 export const HEAT_COLORS = ['#1A1A1A', '#3A1F14', '#6B2A12', '#A33D18', '#EC5B2B'] as const;
@@ -64,11 +63,11 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, finite(value)
 const isoDay = (iso: string): string => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : ''; };
 const truncate = (text: string, limit: number): string => (text.length > limit ? `${text.slice(0, limit - 1)}…` : text);
 const daysLabel = (days: number): string => `${formatNumber(days)} ${days === 1 ? 'day' : 'days'}`;
-const hourRange = (hour: number): string => `${String(hour).padStart(2, '0')}:00–${String((hour + 1) % 24).padStart(2, '0')}:00`;
+const hourRange = (hour: number): string => `${String(hour).padStart(2, '0')}:00-${String((hour + 1) % 24).padStart(2, '0')}:00`;
 const modelName = (model: FlexModel): string => model.model.replace(/-(contributor-)?free$/, '');
 function fmtDay(key: string, withYear = false): string {
   const [year, month, date] = key.split('-').map(Number);
-  if (!year || !month || !date || month < 1 || month > 12) return key || '—';
+  if (!year || !month || !date || month < 1 || month > 12) return key || '-';
   return `${MONTHS[month - 1]} ${date}${withYear ? `, ${year}` : ''}`;
 }
 
@@ -125,7 +124,7 @@ function percentile(values: number[], p: number): number {
 const optionalNumber = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 /** Tokens per active hour, e.g. `71.2M/h`; an hourless range shows a dash. */
-const burnLabel = (tokens: number, hours: number): string => (hours > 0 ? `${formatTokens(safeDivide(tokens, hours))}/h` : '—');
+const burnLabel = (tokens: number, hours: number): string => (hours > 0 ? `${formatTokens(safeDivide(tokens, hours))}/h` : '-');
 
 function mergedHours(intervals: { start: number; end: number }[]): number {
   const blocks = intervals
@@ -188,10 +187,10 @@ export function contributionCells(days: CalendarDay[]): (CalendarDay | null)[] {
 }
 
 const SHARE_WINDOW_LABEL: Record<Exclude<ShareWindow, 'today'>, string> = {
-  week: 'LAST 7 DAYS',
-  month: 'LAST 30 DAYS',
-  quarter: 'LAST 90 DAYS',
-  all: 'ALL TIME',
+  week: 'Last 7 days',
+  month: 'Last 30 days',
+  quarter: 'Last 90 days',
+  all: 'All time',
 };
 
 /**
@@ -224,41 +223,41 @@ function shareStatSet(input: ShareStatInput): ShareStat[] {
   const activeDays = Math.max(1, input.activeDays);
   const sessions = Math.max(1, input.sessions);
   const cells = {
-    sessions: { id: 'sessions', label: 'SESSIONS', value: formatNumber(input.sessions) },
-    activeDays: { id: 'active-days', label: 'ACTIVE DAYS', value: formatNumber(input.activeDays) },
-    hoursActive: { id: 'hours-active', label: 'HOURS ACTIVE', value: input.hoursActive.toFixed(1) },
-    tokensPerDay: { id: 'tokens-per-day', label: 'TOKENS / DAY', value: formatTokens(safeDivide(input.tokens, activeDays)) },
-    costPerDay: { id: 'cost-per-day', label: 'COST / DAY', value: formatUsd(safeDivide(input.cost, activeDays)) },
-    peakHour: { id: 'peak-hour', label: 'PEAK HOUR', value: input.peakHour },
+    sessions: { id: 'sessions', label: 'Sessions', value: formatNumber(input.sessions) },
+    activeDays: { id: 'active-days', label: 'Active days', value: formatNumber(input.activeDays) },
+    hoursActive: { id: 'hours-active', label: 'Hours active', value: input.hoursActive.toFixed(1) },
+    tokensPerDay: { id: 'tokens-per-day', label: 'Tokens / day', value: formatTokens(safeDivide(input.tokens, activeDays)) },
+    costPerDay: { id: 'cost-per-day', label: 'Cost / day', value: formatUsd(safeDivide(input.cost, activeDays)) },
+    peakHour: { id: 'peak-hour', label: 'Peak hour', value: input.peakHour },
     topModel: {
       id: 'top-model',
-      label: 'TOP MODEL',
-      value: input.topModelShare > 0 ? formatPercent(input.topModelShare, 1) : '—',
+      label: 'Top model',
+      value: input.topModelShare > 0 ? formatPercent(input.topModelShare, 1) : '-',
     },
-    cacheHit: { id: 'cache-hit', label: 'CACHE HIT', value: formatPercent(input.cacheHitRate, 1) },
+    cacheHit: { id: 'cache-hit', label: 'Cache hit', value: formatPercent(input.cacheHitRate, 1) },
   };
   if (input.window === 'today') {
     return [
       cells.sessions,
-      { id: 'messages', label: 'MESSAGES', value: formatNumber(input.messages) },
+      { id: 'messages', label: 'Messages', value: formatNumber(input.messages) },
       cells.hoursActive,
       cells.peakHour,
       cells.topModel,
       cells.cacheHit,
-      { id: 'tokens-per-session', label: 'TOKENS / SESSION', value: formatTokens(safeDivide(input.tokens, sessions)) },
-      { id: 'burn-per-hour', label: 'BURN / HOUR', value: burnLabel(input.tokens, input.hoursActive) },
+      { id: 'tokens-per-session', label: 'Tokens / session', value: formatTokens(safeDivide(input.tokens, sessions)) },
+      { id: 'burn-per-hour', label: 'Burn / hour', value: burnLabel(input.tokens, input.hoursActive) },
     ];
   }
   if (input.window === 'all') {
     return [
       cells.activeDays,
-      { id: 'longest-streak', label: 'LONGEST STREAK', value: `${formatNumber(input.longestStreak)}d` },
+      { id: 'longest-streak', label: 'Longest streak', value: `${formatNumber(input.longestStreak)}d` },
       cells.sessions,
       cells.hoursActive,
       {
         id: 'peak-day',
-        label: input.peakDayKey ? `PEAK DAY · ${fmtDay(input.peakDayKey).toUpperCase()}` : 'PEAK DAY',
-        value: input.peakDayTokens > 0 ? formatTokens(input.peakDayTokens) : '—',
+        label: input.peakDayKey ? `Peak day · ${fmtDay(input.peakDayKey)}` : 'Peak day',
+        value: input.peakDayTokens > 0 ? formatTokens(input.peakDayTokens) : '-',
       },
       cells.tokensPerDay,
       cells.costPerDay,
@@ -344,21 +343,21 @@ export function computeFlex(data: StatsResponse): FlexResult {
     { id: 'total-cost', label: 'Total cost', value: formatUsd(cost), sublabel: `${cardLabel.toLowerCase()} rates` },
     { id: 'longest-streak', label: 'Longest streak', value: daysLabel(longestStreak), sublabel: longest.end ? `ended ${fmtDay(longest.end)}` : 'no active days' },
     { id: 'current-streak', label: 'Current streak', value: daysLabel(currentStreak), sublabel: current.end ? `through ${fmtDay(current.end)}` : 'no active days' },
-    { id: 'busiest-day', label: 'Busiest day', value: busiestDay ? formatTokens(busiestDay.tokens) : '—', sublabel: busiestDay ? fmtDay(busiestDay.date) : 'no activity in range' },
-    { id: 'priciest-day', label: 'Most expensive day', value: priciestDay ? formatUsd(priciestDay.cost) : '—', sublabel: priciestDay ? fmtDay(priciestDay.date) : 'no activity in range' },
-    { id: 'biggest-session', label: 'Biggest session', value: biggestSession ? formatTokens(biggestSession.tokens) : '—', sublabel: biggestSession ? truncate(biggestSession.title, 40) : 'no sessions in range' },
-    { id: 'longest-session', label: 'Longest session', value: longestSession ? formatDuration(longestSession.durationMs) : '—', sublabel: longestSession ? truncate(longestSession.title, 40) : 'no sessions in range', note: longestSession && longestSession.durationMs > 8 * 3_600_000 ? 'wall-clock · idle-inclusive' : undefined },
-    { id: 'peak-hour', label: 'Peak hour', value: peakHour >= 0 ? hourRange(peakHour) : '—', sublabel: peakHour >= 0 ? `${formatPercent(per(hourTokens[peakHour], hourlyTotal), 1)} of tokens` : 'no activity in range' },
-    { id: 'busiest-weekday', label: 'Busiest weekday', value: peakDow >= 0 ? WEEKDAYS[peakDow] : '—', sublabel: peakDow >= 0 ? `${formatPercent(per(dowTokens[peakDow], sum(dowTokens)), 1)} of tokens` : 'no activity in range' },
-    { id: 'top-model', label: 'Top model', value: topModel ? formatPercent(topModel.share, 1) : '—', sublabel: topModel ? truncate(topModelName, 40) : 'no models in range' },
-    { id: 'top-project', label: 'Top project', value: topProject ? formatPercent(topProject.share, 1) : '—', sublabel: topProject ? truncate(topProjectName, 40) : 'no projects in range' },
+    { id: 'busiest-day', label: 'Busiest day', value: busiestDay ? formatTokens(busiestDay.tokens) : '-', sublabel: busiestDay ? fmtDay(busiestDay.date) : 'no activity in range' },
+    { id: 'priciest-day', label: 'Most expensive day', value: priciestDay ? formatUsd(priciestDay.cost) : '-', sublabel: priciestDay ? fmtDay(priciestDay.date) : 'no activity in range' },
+    { id: 'biggest-session', label: 'Biggest session', value: biggestSession ? formatTokens(biggestSession.tokens) : '-', sublabel: biggestSession ? truncate(biggestSession.title, 40) : 'no sessions in range' },
+    { id: 'longest-session', label: 'Longest session', value: longestSession ? formatDuration(longestSession.durationMs) : '-', sublabel: longestSession ? truncate(longestSession.title, 40) : 'no sessions in range', note: longestSession && longestSession.durationMs > 8 * 3_600_000 ? 'wall-clock · idle-inclusive' : undefined },
+    { id: 'peak-hour', label: 'Peak hour', value: peakHour >= 0 ? hourRange(peakHour) : '-', sublabel: peakHour >= 0 ? `${formatPercent(per(hourTokens[peakHour], hourlyTotal), 1)} of tokens` : 'no activity in range' },
+    { id: 'busiest-weekday', label: 'Busiest weekday', value: peakDow >= 0 ? WEEKDAYS[peakDow] : '-', sublabel: peakDow >= 0 ? `${formatPercent(per(dowTokens[peakDow], sum(dowTokens)), 1)} of tokens` : 'no activity in range' },
+    { id: 'top-model', label: 'Top model', value: topModel ? formatPercent(topModel.share, 1) : '-', sublabel: topModel ? truncate(topModelName, 40) : 'no models in range' },
+    { id: 'top-project', label: 'Top project', value: topProject ? formatPercent(topProject.share, 1) : '-', sublabel: topProject ? truncate(topProjectName, 40) : 'no projects in range' },
   ];
   const firstActivity = daily.find((day) => day.tokens > 0)?.date ?? '';
   const lastActivity = [...daily].reverse().find((day) => day.tokens > 0)?.date ?? '';
   const daysSpanned = Math.max(1, finite(data.range.days) || daily.length || 1);
   const facts: Fact[] = [
-    { id: 'first', label: 'First activity', value: firstActivity ? fmtDay(firstActivity, true) : '—' },
-    { id: 'last', label: 'Last activity', value: lastActivity ? fmtDay(lastActivity, true) : '—' },
+    { id: 'first', label: 'First activity', value: firstActivity ? fmtDay(firstActivity, true) : '-' },
+    { id: 'last', label: 'Last activity', value: lastActivity ? fmtDay(lastActivity, true) : '-' },
     { id: 'spanned', label: 'Days spanned', value: formatNumber(daysSpanned) },
     { id: 'average', label: 'Avg / active day', value: formatTokens(per(totalTokens, activeDays)) },
   ];
@@ -445,11 +444,11 @@ export function computeFlex(data: StatsResponse): FlexResult {
     ['diversity', 'Model diversity', formatPercent(diversity, 1)],
     ['projects', 'Projects', formatNumber(projects.length)],
     ['top3-projects', 'Top-3 project share', formatPercent(top3Projects, 1)],
-    ['peak-hour', 'Peak hour', peakHour >= 0 ? hourRange(peakHour) : '—'],
-    ['peak-weekday', 'Peak weekday', peakDow >= 0 ? WEEKDAYS[peakDow] : '—'],
+    ['peak-hour', 'Peak hour', peakHour >= 0 ? hourRange(peakHour) : '-'],
+    ['peak-weekday', 'Peak weekday', peakDow >= 0 ? WEEKDAYS[peakDow] : '-'],
     ['night-share', 'Night share', formatPercent(nightShare, 1)],
     ['weekend-share', 'Weekend share', formatPercent(weekendShare, 1)],
-    ['activity-span', 'First / last activity', `${firstActivity ? fmtDay(firstActivity) : '—'} → ${lastActivity ? fmtDay(lastActivity) : '—'}`],
+    ['activity-span', 'First / last activity', `${firstActivity ? fmtDay(firstActivity) : '-'} → ${lastActivity ? fmtDay(lastActivity) : '-'}`],
   ];
   const ledger: LedgerRow[] = specs.map(([id, label, value, rowDelta, note]) => ({ id, label, value, delta: rowDelta, note }));
   const rangeFrom = daily[0]?.date ?? isoDay(data.range.from);
@@ -478,12 +477,18 @@ export function computeFlex(data: StatsResponse): FlexResult {
   const shareModel = maxBy(models, (model) => model.share);
   const shareModelName = shareModel ? modelName(shareModel) : '';
   const shareModelShort = truncate((shareModelName.split('/').pop() || shareModelName).toUpperCase(), 18);
-  const monthDay = (key: string): string => (key ? fmtDay(key).toUpperCase() : '—');
+  const monthDay = (key: string): string => (key ? fmtDay(key) : '-');
+  const customDay = (iso: string): string => {
+    const ms = Date.parse(iso);
+    return Number.isFinite(ms) ? fmtDay(localDayKey(ms)) : '-';
+  };
+  const customFrom = customDay(data.range.from);
+  const customTo = customDay(data.range.to);
   const footer = data.range.key === 'custom'
-    ? `CUSTOM · ${formatWindow(data.range.from, data.range.to)}`
+    ? `Custom · ${customFrom === customTo ? customFrom : `${customFrom} - ${customTo}`}`
     : window === 'today'
-      ? `TODAY · ${monthDay(rangeTo)}`
-      : `${SHARE_WINDOW_LABEL[window]} · ${monthDay(rangeFrom)} – ${monthDay(rangeTo)}`;
+      ? `Today · ${monthDay(rangeTo)}`
+      : `${SHARE_WINDOW_LABEL[window]} · ${monthDay(rangeFrom)} - ${monthDay(rangeTo)}`;
   const share: ShareSnapshot = {
     year, tokenTotal: totalTokens,
     tokensLabel: formatTokens(totalTokens), costLabel: formatUsd(cost), cardLabel: cardLabel.toLowerCase(), card: data.card,
@@ -499,7 +504,7 @@ export function computeFlex(data: StatsResponse): FlexResult {
     stats: shareStatSet({
       window, tokens: totalTokens, cost, sessions: sessionCount, messages,
       activeDays: rangeActiveDays, longestStreak: rangeLongestStreak, hoursActive,
-      cacheHitRate, peakHour: peakHour >= 0 ? hourRange(peakHour) : '—',
+      cacheHitRate, peakHour: peakHour >= 0 ? hourRange(peakHour) : '-',
       peakDayKey: sharePeakKey, peakDayTokens: sharePeakTokens,
       topModel: shareModelShort, topModelShare: shareModel ? clamp01(shareModel.share) : 0,
     }),
@@ -508,11 +513,11 @@ export function computeFlex(data: StatsResponse): FlexResult {
     providerCount: (data.providers ?? []).length,
   };
   const shareText = [
-    `opencode — ${share.footer}`,
+    `OCD - ${share.footer}`,
     `${share.tokensLabel} tokens · ${share.costLabel} (${share.cardLabel})`,
     `${formatNumber(sessionCount)} sessions · ${formatNumber(messages)} messages · ${hoursActive.toFixed(1)}h active${window === 'today' ? ` · ${burnLabel(totalTokens, hoursActive)} burn` : ''}`,
-    `top model: ${share.topModel || '—'} (${formatPercent(share.topModelShare, 1)}) · cache hit ${formatPercent(cacheHitRate, 1)}`,
-    `top project: ${share.topProject || '—'} (${formatPercent(share.topProjectShare, 1)})`,
+    `top model: ${share.topModel || '-'} (${formatPercent(share.topModelShare, 1)}) · cache hit ${formatPercent(cacheHitRate, 1)}`,
+    `top project: ${share.topProject || '-'} (${formatPercent(share.topProjectShare, 1)})`,
   ].join('\n');
   return { records, facts, distributions, achievements: badges, ledger, shareText, share };
 }

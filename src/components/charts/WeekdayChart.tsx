@@ -11,7 +11,7 @@ const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** 7 bars: tokens by local day of week for the selected range, summed over every hour. */
-export function WeekdayChart({ hourly, label }: { hourly: HourlyPoint[]; label: string }) {
+export function WeekdayChart({ hourly }: { hourly: HourlyPoint[]; label: string }) {
   const { sums, total, busiest, busiestShare } = useMemo(() => {
     const byDay = [0, 0, 0, 0, 0, 0, 0];
     for (const point of hourly) {
@@ -30,7 +30,7 @@ export function WeekdayChart({ hourly, label }: { hourly: HourlyPoint[]; label: 
     <section className={s.panel} aria-labelledby="weekday-title">
       <header className={s.head}>
         <h2 className={s.title} id="weekday-title">By weekday</h2>
-        <p className={s.meta}>Local time · {label}</p>
+        <p className={s.meta}>Local time</p>
         {hasData ? (
           <p className={s.summary}>Busiest {FULL[busiest]} · {formatPercent(busiestShare)}</p>
         ) : null}
@@ -56,7 +56,7 @@ export function WeekdayChart({ hourly, label }: { hourly: HourlyPoint[]; label: 
                   total > 0 ? sums[dow] / total : 0,
                 )} of total`}
               >
-                <span className={s.day}>{SHORT[dow]}</span>
+                <span className={dow === busiest ? `${s.day} ${s.dayPeak}` : s.day}>{SHORT[dow]}</span>
                 <span className={s.track}>
                   {sums[dow] > 0 ? (
                     <span

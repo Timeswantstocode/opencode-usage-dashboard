@@ -49,6 +49,20 @@ export type SystemSnapshot = {
   };
 };
 
+/** One compact history point kept for the System page charts. */
+export type SystemHistorySample = {
+  /** ISO timestamp of the snapshot this point came from. */
+  t: string;
+  cpuUsage: number | null;
+  cpuTemp: number | null;
+  gpuUsage: number | null;
+  gpuTemp: number | null;
+  vramUsedMiB: number | null;
+  vramTotalMiB: number | null;
+  ramUsedBytes: number;
+  ramTotalBytes: number;
+};
+
 /**
  * Shared by PC and phone pollers: one probe round per window at most, and a
  * second tab polling within the window reuses the snapshot instead of spawning
@@ -1017,6 +1031,52 @@ async function collectSnapshot(): Promise<SystemSnapshot> {
 let snapshotCache: { at: number; value: SystemSnapshot } | null = null;
 let snapshotInflight: Promise<SystemSnapshot> | null = null;
 
+/** 240 samples is roughly 10 minutes at the 2.5s poll cadence (~60 KB). */
+const HISTORY_LIMIT = 240;
+// In-memory only so nothing touches disk; resets on server restart.
+const historyRing: (SystemHistorySample | undefined)[] = new Array(HISTORY_LIMIT);
+let historyStart = 0;
+let historyCount = 0;
+
+function appendHistory(snapshot: SystemSnapshot): void {
+  const gpu = snapshot.gpu;
+  const sample: SystemHistorySample = {
+    t: snapshot.generatedAt,
+    cpuUsage: snapshot.cpu.usage,
+    cpuTemp: snapshot.cpu.tempC,
+    gpuUsage: gpu?.usage ?? null,
+    gpuTemp: gpu?.tempC ?? null,
+    vramUsedMiB: gpu?.vramUsedMiB ?? null,
+    vramTotalMiB: gpu?.vramTotalMiB ?? null,
+    ramUsedBytes: snapshot.memory.usedBytes,
+    ramTotalBytes: snapshot.memory.totalBytes,
+  };
+  if (historyCount > 0) {
+    const lastIndex = (historyStart + historyCount - 1) % HISTORY_LIMIT;
+    if (historyRing[lastIndex]?.t === sample.t) {
+      historyRing[lastIndex] = sample;
+      return;
+    }
+  }
+  if (historyCount < HISTORY_LIMIT) {
+    historyRing[(historyStart + historyCount) % HISTORY_LIMIT] = sample;
+    historyCount += 1;
+    return;
+  }
+  historyRing[historyStart] = sample;
+  historyStart = (historyStart + 1) % HISTORY_LIMIT;
+}
+
+/** Shallow copy of the buffered samples, oldest first. */
+export function getSystemHistory(): SystemHistorySample[] {
+  const result: SystemHistorySample[] = [];
+  for (let i = 0; i < historyCount; i += 1) {
+    const sample = historyRing[(historyStart + i) % HISTORY_LIMIT];
+    if (sample !== undefined) result.push(sample);
+  }
+  return result;
+}
+
 /** Cached, coalesced host snapshot shared by every open dashboard tab. */
 export async function getSystemSnapshot(): Promise<SystemSnapshot> {
   if (snapshotCache !== null && Date.now() - snapshotCache.at < SNAPSHOT_TTL_MS) {
@@ -1026,6 +1086,8 @@ export async function getSystemSnapshot(): Promise<SystemSnapshot> {
     snapshotInflight = collectSnapshot()
       .then((value) => {
         snapshotCache = { at: Date.now(), value };
+        // Sample only when a fresh snapshot is collected, so history pauses with polling.
+        appendHistory(value);
         return value;
       })
       .finally(() => {

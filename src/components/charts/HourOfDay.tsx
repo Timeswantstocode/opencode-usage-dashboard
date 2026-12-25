@@ -12,11 +12,11 @@ function hourLabel(hour: number): string {
 }
 
 function hourRange(hour: number): string {
-  return `${hourLabel(hour)}–${hourLabel((hour + 1) % 24)}`;
+  return `${hourLabel(hour)}-${hourLabel((hour + 1) % 24)}`;
 }
 
 /** 24 bars: tokens by local hour of day for the selected range, summed over every weekday. */
-export function HourOfDay({ hourly, label }: { hourly: HourlyPoint[]; label: string }) {
+export function HourOfDay({ hourly }: { hourly: HourlyPoint[]; label: string }) {
   const { sums, total, peak, peakShare } = useMemo(() => {
     const byHour = HOURS.map(() => 0);
     for (const point of hourly) {
@@ -36,9 +36,9 @@ export function HourOfDay({ hourly, label }: { hourly: HourlyPoint[]; label: str
     <section className={s.panel} aria-labelledby="hour-of-day-title">
       <header className={s.head}>
         <h2 className={s.title} id="hour-of-day-title">By hour of day</h2>
-        <p className={s.meta}>Local time · {label}</p>
+        <p className={s.meta}>Local time</p>
         {hasData ? (
-          <p className={s.summary}>Peak {hourLabel(peak)} · {formatPercent(peakShare)} of tokens</p>
+          <p className={s.summary}>Peak {hourLabel(peak)} · {formatPercent(peakShare)}</p>
         ) : null}
       </header>
 
@@ -47,7 +47,6 @@ export function HourOfDay({ hourly, label }: { hourly: HourlyPoint[]; label: str
           <p className={s.empty}>No hourly activity.</p>
         ) : (
           <>
-            <p className={s.hint}>Swipe sideways for all 24 hours →</p>
             <div className={s.scroller}>
               <div
                 className={s.chart}

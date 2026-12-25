@@ -1,55 +1,57 @@
 .panel {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--panel);
+  box-shadow: var(--shadow-card);
 }
 
 .head {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 24px;
-  padding: 20px 24px 16px;
-  border-bottom: 1px solid var(--line);
+  gap: 10px 24px;
+  padding: 22px 24px 6px;
 }
 
-.eyebrow {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-transform: uppercase;
+.headText {
+  min-width: 0;
 }
 
 .title {
   margin: 0;
   color: var(--ink);
-  font-family: var(--serif);
-  font-size: 24px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 1.15;
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
 
 .meta {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.12em;
   line-height: 1.4;
-  text-transform: uppercase;
+}
+
+.legendWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
 }
 
 .legend {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 6px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -59,31 +61,57 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.tokenSwatch {
+.tokenSwatch,
+.costSwatch {
+  position: relative;
   display: inline-block;
-  width: 16px;
-  height: 1px;
+  flex: none;
+  width: 18px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+}
+
+.tokenSwatch {
   background: var(--blue);
 }
 
 .costSwatch {
-  display: inline-block;
-  width: 16px;
-  height: 1px;
   background: var(--accent);
 }
 
+.tokenSwatch::after,
+.costSwatch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: inherit;
+  transform: translate(-50%, -50%);
+}
+
+.legendNote {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
 .canvas {
-  padding: 8px 24px 12px;
+  flex: 1;
+  padding: 10px 24px 22px;
 }
 
 .plot {
@@ -100,8 +128,8 @@
 }
 
 .chart:focus-visible {
-  outline: 1px solid var(--ink-soft);
-  outline-offset: -1px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .chart:focus:not(:focus-visible) {
@@ -128,27 +156,26 @@
 
 .axis {
   fill: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
 }
 
 .area {
   fill: var(--blue);
-  opacity: 0.1;
+  opacity: 0.08;
 }
 
 .tokenLine {
   stroke: var(--blue);
-  stroke-width: 1.5;
+  stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .costLine {
   stroke: var(--accent);
-  stroke-width: 1.5;
+  stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -173,9 +200,8 @@
   margin: 0;
   padding: 0 16px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-size: 13px;
+  line-height: 1.5;
   text-align: center;
 }
 
@@ -184,10 +210,10 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 20px;
+  gap: 22px;
   height: 100%;
   min-width: 0;
-  padding: 8px 2px;
+  padding: 8px 2px 6px;
 }
 
 .singleTop {
@@ -200,12 +226,10 @@
 
 .singleDate {
   margin: 0;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .singleState {
@@ -214,19 +238,18 @@
   gap: 7px;
   margin: 0;
   color: var(--accent);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 550;
   line-height: 1.4;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .singleState::before {
   content: '';
   display: inline-block;
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: var(--accent);
 }
 
@@ -253,41 +276,42 @@
 
 .singleLabel {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.3;
-  text-transform: uppercase;
 }
 
 .singleTokens {
-  color: var(--ivory);
-  font-family: var(--serif);
-  font-size: clamp(46px, 7vw, 68px);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: clamp(40px, 6vw, 60px);
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  line-height: 0.95;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
 .singleCost {
   color: var(--accent);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 20px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  line-height: 1.1;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
 .progress {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .progressTrack {
   display: block;
-  height: 6px;
+  height: 8px;
   overflow: hidden;
+  border-radius: var(--radius-pill);
   background: var(--elem);
 }
 
@@ -295,6 +319,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 
@@ -302,20 +327,16 @@
   display: flex;
   justify-content: space-between;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .singleNote {
   margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .tip {
@@ -325,21 +346,24 @@
   box-sizing: border-box;
   width: min(200px, calc(100% - 16px));
   padding: 10px 12px;
-  border: 1px solid var(--line-strong);
-  background: var(--elem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-box);
+  background: var(--panel);
+  box-shadow: var(--shadow-box);
   pointer-events: none;
 }
 
 .tipDate {
-  color: var(--ivory);
-  font-family: var(--serif);
-  font-size: 15px;
-  line-height: 1.25;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 .tipRows {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   margin: 8px 0 0;
 }
 
@@ -349,71 +373,51 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0;
-  font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .tipRow dt {
   color: var(--muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .tipRow dd {
   margin: 0;
   color: var(--ink-soft);
+  font-size: 13px;
   text-align: right;
   white-space: nowrap;
 }
 
+.tipRowStrong dt {
+  color: var(--ink-soft);
+}
+
 .tipRowStrong dd {
-  color: var(--ivory);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 @media (max-width: 760px) {
   .head {
+    gap: 8px 16px;
+    padding: 16px 16px 4px;
+  }
+
+  .legendWrap {
     align-items: flex-start;
-    gap: 10px 16px;
-    padding: 16px;
-  }
-
-  .title {
-    font-size: 21px;
-  }
-
-  .legend {
-    gap: 6px 12px;
   }
 
   .canvas {
-    padding: 8px;
+    padding: 8px 16px 18px;
   }
 
   .plot {
     height: 240px;
   }
 
-  .empty {
-    font-size: 12px;
-  }
-
   .single {
-    gap: 16px;
-  }
-
-  .singleState,
-  .singleLabel,
-  .progressScale {
-    font-size: 10px;
-  }
-
-  .singleNote {
-    font-size: 11px;
-  }
-
-  .tipRow {
-    font-size: 11px;
+    gap: 18px;
   }
 }

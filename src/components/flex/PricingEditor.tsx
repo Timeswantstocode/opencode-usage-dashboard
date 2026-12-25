@@ -171,7 +171,7 @@ export function PricingEditor({ pricing }: { pricing?: PricingInfo }) {
       }
       return true;
     } catch {
-      setError('save failed — /api/pricing did not answer.');
+      setError('Save failed. /api/pricing did not answer.');
       return false;
     }
   };
@@ -211,13 +211,13 @@ export function PricingEditor({ pricing }: { pricing?: PricingInfo }) {
     <section className={s.panel} aria-label="Pricing">
       <header className={s.head}>
         <h2 className={s.title}>Pricing</h2>
-        <p className={s.subtitle}>Unknown models are priced at the fallback until you set a rate.</p>
+        <p className={s.subtitle}>Unknown models use the fallback rate until set.</p>
       </header>
 
       {status === 'loading' ? (
         <p className={s.line}>Loading pricing…</p>
       ) : status === 'error' || fallback === null ? (
-        <p className={s.line}>Pricing is unavailable — /api/pricing did not answer.</p>
+        <p className={s.line}>Pricing is unavailable. /api/pricing did not answer.</p>
       ) : (
         <>
           <div className={s.block}>
@@ -282,7 +282,7 @@ export function PricingEditor({ pricing }: { pricing?: PricingInfo }) {
               </span>
             </div>
             {rows.length === 0 ? (
-              <p className={s.lineInline}>No unknown models — every model has a rate.</p>
+              <p className={s.lineInline}>No unknown models. Every model has a rate.</p>
             ) : (
               <div className={s.scroll}>
                 <table className={s.table}>

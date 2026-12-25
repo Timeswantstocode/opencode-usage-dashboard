@@ -67,7 +67,7 @@ function Ledger({ providers, costByCard }: { providers: ProviderStat[]; costByCa
                   <td className={`${s.td} ${s.num}`} data-label="Estimated">{formatUsd(finite(row.estimated))}</td>
                   <td className={`${s.td} ${s.num}`} data-label="Computed">{formatUsd(finite(row.metered))}</td>
                   <td className={`${s.td} ${s.num} ${s.spendShare}`} data-label="Share of spend">
-                    {spend === null ? '—' : formatPercent(spend, 1)}
+                    {spend === null ? '-' : formatPercent(spend, 1)}
                   </td>
                 </tr>
               );
@@ -82,7 +82,7 @@ function Ledger({ providers, costByCard }: { providers: ProviderStat[]; costByCa
               <td className={`${s.td} ${s.num}`} data-label="Estimated">{formatUsd(estimated)}</td>
               <td className={`${s.td} ${s.num}`} data-label="Computed">{formatUsd(metered)}</td>
               <td className={`${s.td} ${s.num} ${s.spendShare}`} data-label="Share of spend">
-                {totalShare === null ? '—' : formatPercent(totalShare, 1)}
+                {totalShare === null ? '-' : formatPercent(totalShare, 1)}
               </td>
             </tr>
           </tfoot>
@@ -100,7 +100,7 @@ export function ProviderLedger({ data }: { data: StatsResponse }) {
     <section className={s.panel} aria-label="Providers">
       <header className={s.head}>
         <h2 className={s.title}>Providers</h2>
-        <p className={s.subtitle}>Where the tokens actually went.</p>
+        <p className={s.subtitle}>By provider</p>
       </header>
       {providers === undefined ? (
         <p className={s.empty}>Provider breakdown is not available yet.</p>

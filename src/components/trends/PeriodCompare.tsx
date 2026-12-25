@@ -1,4 +1,5 @@
-import { formatNumber, formatTokens, formatUsd } from '@/lib/format';
+import { formatDay, formatNumber, formatTokens, formatUsd } from '@/lib/format';
+import { localDayKey } from '@/lib/time';
 import { deltaText, deltaTone, periodCompare } from '@/lib/trends';
 import type { Delta } from '@/lib/trends';
 import type { StatsResponse } from '@/lib/types';
@@ -20,11 +21,19 @@ function Metric({ label, value, previous, delta, hasPrevious, previousPrefix, pr
         <div className={s.current}>
           <span className={s.value}>{value}</span>
           <span className={`${s.delta} ${s[hasPrevious ? deltaTone(delta) : 'flat']}`}>
-            {hasPrevious ? deltaText(delta) : '—'}
+            {hasPrevious ? deltaText(delta) : '-'}
           </span>
         </div>
-        {hasPrevious && <span className={s.vsMark} aria-hidden="true">vs</span>}
-        <span className={s.previous}>{hasPrevious ? `${previousPrefix} ${previous}` : previousLabel}</span>
+        <span className={s.previous}>
+          {hasPrevious ? (
+            <>
+              <span className={s.vsMark} aria-hidden="true">vs</span>{' '}
+              {`${previousPrefix} ${previous}`}
+            </>
+          ) : (
+            previousLabel
+          )}
+        </span>
       </div>
     </div>
   );
@@ -33,17 +42,22 @@ function Metric({ label, value, previous, delta, hasPrevious, previousPrefix, pr
 /** The selected range against the window immediately before it. */
 export function PeriodCompare({ data }: { data: StatsResponse }) {
   const report = periodCompare(data);
-  const badge = data.range.key === 'all' ? 'All time' : report.rangeLabel;
+  const from = localDayKey(Date.parse(data.range.from));
+  const to = localDayKey(Date.parse(data.range.to));
+  const customWindow = from === to ? formatDay(from) : `${formatDay(from)} - ${formatDay(to)}`;
+  const badge =
+    data.range.key === 'all'
+      ? 'All time'
+      : data.range.key === 'custom'
+        ? `Custom · ${customWindow}`
+        : report.rangeLabel;
 
   return (
     <section className={s.panel} aria-labelledby="trends-compare-title">
       <header className={s.head}>
-        <div>
-          <p className={s.eyebrow}>01 · period compare</p>
-          <h2 className={s.title} id="trends-compare-title">
-            Now against before
-          </h2>
-        </div>
+        <h2 className={s.title} id="trends-compare-title">
+          Now against before
+        </h2>
         <span className={s.rangeBadge}>{badge}</span>
       </header>
 
@@ -55,7 +69,7 @@ export function PeriodCompare({ data }: { data: StatsResponse }) {
       <div className={s.row}>
         <div className={s.metrics}>
           <Metric
-            label="tokens"
+            label="Tokens"
             value={formatTokens(report.current.tokens)}
             previous={formatTokens(report.previous.tokens)}
             delta={report.tokens}
@@ -64,7 +78,7 @@ export function PeriodCompare({ data }: { data: StatsResponse }) {
             previousLabel={report.previousLabel}
           />
           <Metric
-            label="cost"
+            label="Cost"
             value={formatUsd(report.current.cost)}
             previous={formatUsd(report.previous.cost)}
             delta={report.cost}
@@ -73,7 +87,7 @@ export function PeriodCompare({ data }: { data: StatsResponse }) {
             previousLabel={report.previousLabel}
           />
           <Metric
-            label="sessions"
+            label="Sessions"
             value={formatNumber(report.current.sessions)}
             previous={formatNumber(report.previous.sessions)}
             delta={report.sessions}

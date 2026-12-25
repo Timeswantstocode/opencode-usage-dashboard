@@ -101,10 +101,17 @@ export function Shell({
       <aside className="sidebar" ref={asideRef}>
         <div className="brand">
           <div className="brand-name">
-            <span className="brand-mark" aria-hidden="true" />
-            opencode.
+            <img
+              className="brand-mark"
+              src="/icons/icon-192.png"
+              alt=""
+              aria-hidden="true"
+              width={28}
+              height={28}
+            />
+            OCD
           </div>
-          <p className="brand-sub">Usage Dashboard</p>
+          <p className="brand-sub">Usage</p>
         </div>
 
         <button

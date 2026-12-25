@@ -1,133 +1,96 @@
 .strip {
   min-width: 0;
-  overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 .list {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
   min-width: 0;
   margin: 0;
+  padding: 10px;
 }
 
 .cell {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 20px 14px 18px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  padding: 14px 12px 16px;
+  border-radius: var(--radius-box);
   container-type: inline-size;
+  cursor: default;
+  transition: background-color var(--dur) var(--ease);
 }
 
-.cell:nth-child(6n) {
-  border-right: 0;
-}
-
-.cell:nth-child(n + 7) {
-  border-bottom: 0;
+.cell:hover {
+  background: var(--elem);
 }
 
 .label {
   margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 9px;
-  font-weight: 400;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
 .value {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   color: var(--ivory);
-  font-family: var(--serif);
-  font-size: clamp(26px, 26cqi, 40px);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1;
+  font-family: var(--sans);
+  font-size: clamp(24px, min(2.4vw, 23cqi), 34px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .sub {
-  margin: 8px 0 0;
+  margin: 5px 0 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 1100px) {
   .list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
 
-  .cell:nth-child(6n) {
-    border-right: 1px solid var(--line);
-  }
-
-  .cell:nth-child(3n) {
-    border-right: 0;
-  }
-
-  .cell:nth-child(n + 7) {
-    border-bottom: 1px solid var(--line);
-  }
-
-  .cell:nth-child(n + 10) {
-    border-bottom: 0;
+/* Just above the 3-column breakpoint the six columns get narrow enough that
+   the longest label wraps; reserve the second line so values stay aligned. */
+@media (max-width: 1260px) and (min-width: 1101px) {
+  .label {
+    min-height: 2.7em;
   }
 }
 
 @media (max-width: 700px) {
   .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px;
   }
 
-  .cell,
-  .cell:nth-child(3n),
-  .cell:nth-child(n + 10) {
-    padding: 12px;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .cell:nth-child(2n) {
-    border-right: 0;
-  }
-
-  .cell:nth-child(n + 11) {
-    border-bottom: 0;
-  }
-
-  .label {
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    line-height: 1.35;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    overflow-wrap: break-word;
+  .cell {
+    padding: 12px 10px 14px;
   }
 
   .value {
     margin-top: 8px;
-    font-size: clamp(22px, 21cqi, 32px);
-    line-height: 1.05;
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
@@ -135,12 +98,6 @@
   }
 
   .sub {
-    margin-top: 6px;
     font-size: 11px;
-    line-height: 1.35;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    overflow-wrap: anywhere;
   }
 }

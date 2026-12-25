@@ -49,8 +49,7 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
   return (
     <section className={s.panel} aria-labelledby="trends-rollup-title">
       <header className={s.head}>
-        <div>
-          <p className={s.eyebrow}>04 · calendar periods</p>
+        <div className={s.headText}>
           <h2 className={s.title} id="trends-rollup-title">
             Days, weeks and months
           </h2>
@@ -114,7 +113,7 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
                         {deltaText(row.change)}
                       </span>
                     ) : (
-                      <span className={s.dim}>—</span>
+                      <span className={s.dim}>-</span>
                     )}
                   </td>
                 </tr>
@@ -134,7 +133,7 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
                 )}
                 <td className={`${s.right} ${s.colOptional}`}>{formatTokens(avg)}</td>
                 <td className={s.right}>
-                  <span className={s.dim}>—</span>
+                  <span className={s.dim}>-</span>
                 </td>
               </tr>
             </tfoot>

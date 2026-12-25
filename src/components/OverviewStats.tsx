@@ -13,9 +13,8 @@ type Cell = {
 };
 
 /**
- * Twelve key figures in one ruled panel: token composition on the first row,
- * money and activity on the second. Values are set in the display serif; every
- * other number on the page stays mono. Everything here is range-scoped, so the
+ * Twelve key figures in one card: token composition on the first row,
+ * money and activity on the second. Everything here is range-scoped, so the
  * block moves with the global range selector.
  */
 export function OverviewStats({ data }: { data: StatsResponse }) {

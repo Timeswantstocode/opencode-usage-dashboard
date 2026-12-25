@@ -24,12 +24,9 @@ export function Blocks({ data }: { data: StatsResponse }) {
   return (
     <section className={s.panel} aria-labelledby="trends-blocks-title">
       <header className={s.head}>
-        <div>
-          <p className={s.eyebrow}>06 · 5-hour blocks · approximate</p>
-          <h2 className={s.title} id="trends-blocks-title">
-            When the work happens
-          </h2>
-        </div>
+        <h2 className={s.title} id="trends-blocks-title">
+          When the work happens
+        </h2>
         <p className={s.note}>all days · by start</p>
       </header>
 
@@ -44,7 +41,7 @@ export function Blocks({ data }: { data: StatsResponse }) {
                   {bucket.span}: {formatTokens(bucket.tokens)} tokens
                 </span>
                 <span className={s.amount} aria-hidden="true">
-                  {bucket.tokens > 0 ? formatTokens(bucket.tokens) : '—'}
+                  {bucket.tokens > 0 ? formatTokens(bucket.tokens) : '-'}
                 </span>
                 <span className={s.barWrap} aria-hidden="true">
                   <span
@@ -76,10 +73,7 @@ export function Blocks({ data }: { data: StatsResponse }) {
         </>
       )}
 
-      <p className={s.footnote}>
-        Approximate: a session is counted in the block in which it started, in local time. OpenCode has no billing
-        windows.
-      </p>
+      <p className={s.footnote}>Approximate: sessions count in the 5-hour window they start, local time.</p>
     </section>
   );
 }

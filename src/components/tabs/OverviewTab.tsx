@@ -26,10 +26,6 @@ export function OverviewTab({ data }: { data: StatsResponse }) {
           <HourOfDay hourly={data.hourly} label={label} />
           <WeekdayChart hourly={data.hourly} label={label} />
         </div>
-        <p className={s.note}>
-          Each cell was one weekday-hour combination before; these bars split that same data into hour of day
-          and day of week so the pattern is readable.
-        </p>
       </section>
       <Calendar365 days={series.calendar} daily={series.daily} range={data.range} />
     </div>

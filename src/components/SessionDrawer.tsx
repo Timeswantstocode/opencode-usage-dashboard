@@ -20,7 +20,7 @@ type SessionDrawerProps = {
 
 /** `0.4 ms`, `83 ms`, `2.1 s`; null when the calls carried no timestamps. */
 function formatMs(value: number | null): string {
-  if (value === null) return '—';
+  if (value === null) return '-';
   if (value < 1) return '0 ms';
   if (value < 1000) return `${Math.round(value)} ms`;
   return `${(value / 1000).toFixed(1)} s`;
@@ -186,7 +186,7 @@ export function SessionDrawer({ session, card, onClose }: SessionDrawerProps) {
 
           {status === 'error' ? (
             <p className={styles.error} role="status">
-              Session detail unavailable. The API did not answer for this id.
+              Session detail unavailable.
             </p>
           ) : null}
 
@@ -267,7 +267,7 @@ export function SessionDrawer({ session, card, onClose }: SessionDrawerProps) {
                             <td className={styles.num} data-tip={`${formatNumber(model.tokens.total)} tokens`}>
                               {formatTokens(model.tokens.total)}
                             </td>
-                            <td className={styles.num} data-tip={formatUsdExact(model.cost)}>
+                            <td className={`${styles.num} ${styles.cost}`} data-tip={formatUsdExact(model.cost)}>
                               {formatCost(model.cost)}
                             </td>
                           </tr>

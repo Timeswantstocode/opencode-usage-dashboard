@@ -128,7 +128,7 @@ export function CumulativeChart({ data }: { data: StatsResponse }) {
   const shownMonths = monthCandidates
     .filter((_, index) => (monthCandidates.length - 1 - index) % monthStride === 0)
     .map((tick, shownIndex) => {
-      const month = monthFormat.format(parseDay(tick.date)).toUpperCase();
+      const month = monthFormat.format(parseDay(tick.date));
       const label = shownIndex === 0 || tick.key.endsWith('-01') ? `${month} ’${tick.date.slice(2, 4)}` : month;
       return { key: tick.key, x: tick.x, label };
     });
@@ -188,24 +188,26 @@ export function CumulativeChart({ data }: { data: StatsResponse }) {
   return (
     <section className={s.panel} aria-labelledby="trends-cumulative-title">
       <header className={s.head}>
-        <div>
-          <p className={s.eyebrow}>02 · cumulative</p>
+        <div className={s.headText}>
           <h2 className={s.title} id="trends-cumulative-title">
             The running total
           </h2>
-          <p className={s.meta}>{dayCountLabel(count)} · tokens left · cost right</p>
+          <p className={s.meta}>{dayCountLabel(count)}</p>
         </div>
         {singleDay ? null : (
-          <ul className={s.legend}>
-            <li className={s.legendItem}>
-              <i className={s.tokenSwatch} aria-hidden="true" />
-              Tokens
-            </li>
-            <li className={s.legendItem}>
-              <i className={s.costSwatch} aria-hidden="true" />
-              Cost
-            </li>
-          </ul>
+          <div className={s.legendWrap}>
+            <ul className={s.legend}>
+              <li className={s.legendItem}>
+                <i className={s.tokenSwatch} aria-hidden="true" />
+                Tokens
+              </li>
+              <li className={s.legendItem}>
+                <i className={s.costSwatch} aria-hidden="true" />
+                Cost
+              </li>
+            </ul>
+            <p className={s.legendNote}>tokens left · cost right</p>
+          </div>
         )}
       </header>
 
@@ -305,8 +307,8 @@ export function CumulativeChart({ data }: { data: StatsResponse }) {
                 {activePoint ? (
                   <g pointerEvents="none">
                     <line x1={activeX} x2={activeX} y1={pad.top} y2={baseY} className={s.hoverRule} />
-                    <circle cx={activeX} cy={yToken(activePoint.tokens)} r={3} className={s.tokenDot} />
-                    <circle cx={activeX} cy={yCost(activePoint.cost)} r={3} className={s.costDot} />
+                    <circle cx={activeX} cy={yToken(activePoint.tokens)} r={4} className={s.tokenDot} />
+                    <circle cx={activeX} cy={yCost(activePoint.cost)} r={4} className={s.costDot} />
                   </g>
                 ) : null}
               </svg>

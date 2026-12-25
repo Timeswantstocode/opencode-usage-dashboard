@@ -182,7 +182,7 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
       : detail.providers.join(', ')
     : (provider ?? '');
   const variantsLabel = detail ? detail.variants.filter(Boolean).join(', ') : (variant ?? '');
-  const eyebrow = ['MODEL', providersLabel, variantsLabel].filter(Boolean).join(' · ');
+  const eyebrow = ['Model', providersLabel, variantsLabel].filter(Boolean).join(' · ');
 
   const peak = detail ? detail.timeline.reduce((max, point) => Math.max(max, point.tokens), 0) : 0;
   const peakHour = detail?.timeline.find((point) => point.tokens === peak)?.hour ?? '00';
@@ -237,7 +237,7 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
 
           {status === 'error' ? (
             <p className={styles.error} role="status">
-              Model detail unavailable. The API did not answer for this model.
+              Model detail unavailable.
             </p>
           ) : null}
 
@@ -319,7 +319,7 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
                               {formatTokens(row.tokens.total)}
                             </td>
                             <td className={styles.num}>{formatNumber(row.messages)}</td>
-                            <td className={styles.num} data-tip={formatUsdExact(row.cost)}>
+                            <td className={`${styles.num} ${styles.cost}`} data-tip={formatUsdExact(row.cost)}>
                               {formatCost(row.cost)}
                             </td>
                           </tr>
@@ -358,13 +358,13 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
                               className={styles.toolName}
                               data-tip={row.variant ? `${row.variant} · ${formatPercent(row.share)} of tokens` : undefined}
                             >
-                              {row.variant || '—'}
+                              {row.variant || '-'}
                             </td>
                             <td className={styles.num} data-tip={`${formatNumber(row.tokens.total)} tokens`}>
                               {formatTokens(row.tokens.total)}
                             </td>
                             <td className={styles.num}>{formatNumber(row.messages)}</td>
-                            <td className={styles.num} data-tip={formatUsdExact(row.cost)}>
+                            <td className={`${styles.num} ${styles.cost}`} data-tip={formatUsdExact(row.cost)}>
                               {formatCost(row.cost)}
                             </td>
                           </tr>
@@ -405,7 +405,7 @@ export function ModelDrawer({ target, card, from, to, onClose }: ModelDrawerProp
                             <td className={styles.num} data-tip={`${formatNumber(session.tokens)} tokens`}>
                               {formatTokens(session.tokens)}
                             </td>
-                            <td className={styles.num} data-tip={formatUsdExact(session.cost)}>
+                            <td className={`${styles.num} ${styles.cost}`} data-tip={formatUsdExact(session.cost)}>
                               {formatCost(session.cost)}
                             </td>
                           </tr>

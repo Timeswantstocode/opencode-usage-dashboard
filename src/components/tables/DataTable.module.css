@@ -1,19 +1,19 @@
 /* Doubling the class lets this outrank the tab tables' `td` rules without
    !important, whatever order the two CSS modules are emitted in. */
 .empty.empty {
-  padding: 30px 20px;
+  padding: 28px 16px;
   border-bottom: 0;
   color: var(--muted);
-  font-family: var(--mono, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace);
-  font-size: 11px;
+  font-family: var(--sans);
+  font-size: 13px;
   line-height: 1.5;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   text-align: left;
 }
 
 @media (max-width: 640px) {
   .empty.empty {
-    padding: 20px 12px;
-    font-size: 12px;
+    padding: 24px 16px;
+    font-size: 13px;
   }
 }

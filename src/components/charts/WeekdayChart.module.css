@@ -3,46 +3,45 @@
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 .head {
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--line);
+  padding: 20px 24px 8px;
 }
 
 .title {
   margin: 0;
   color: var(--ink);
-  font-family: var(--serif);
-  font-size: 20px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 1.15;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .meta,
 .summary {
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .meta {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   color: var(--muted);
-  letter-spacing: 0.12em;
 }
 
 .summary {
-  margin: 8px 0 0;
+  margin: 3px 0 0;
   color: var(--ink-soft);
-  letter-spacing: 0.1em;
+  font-weight: 500;
 }
 
 .body {
-  padding: 16px 20px 18px;
+  padding: 12px 24px 20px;
 }
 
 .empty {
@@ -51,9 +50,8 @@
   min-height: 222px;
   margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-family: var(--sans);
+  font-size: 13px;
 }
 
 .rows {
@@ -63,34 +61,48 @@
 
 .row {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 58px;
+  grid-template-columns: 34px minmax(0, 1fr) 56px;
   align-items: center;
   gap: 10px;
-  height: 24px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .day {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1;
-  text-transform: uppercase;
+}
+
+.dayPeak {
+  color: var(--ivory);
+  font-weight: 600;
 }
 
 .track {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--elem);
 }
 
 .bar {
   display: block;
-  height: 10px;
+  height: 100%;
   min-width: 2px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .peak {
@@ -99,10 +111,9 @@
 
 .value {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 9px;
+  font-family: var(--sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
   line-height: 1;
   text-align: right;
   white-space: nowrap;
@@ -110,32 +121,21 @@
 
 @media (max-width: 640px) {
   .head {
-    padding: 14px 12px 12px;
-  }
-
-  .meta,
-  .summary {
-    font-size: 11px;
-    letter-spacing: 0.08em;
+    padding: 16px 16px 8px;
   }
 
   .body {
-    padding: 12px;
+    padding: 10px 16px 16px;
   }
 
   .row {
-    grid-template-columns: 32px minmax(0, 1fr) 56px;
+    grid-template-columns: 36px minmax(0, 1fr) 56px;
     gap: 10px;
     height: auto;
-    min-height: 36px;
+    min-height: 44px;
   }
 
-  .day {
-    font-size: 11px;
-    letter-spacing: 0.06em;
-  }
-
-  .value {
-    font-size: 11px;
+  .track {
+    height: 10px;
   }
 }

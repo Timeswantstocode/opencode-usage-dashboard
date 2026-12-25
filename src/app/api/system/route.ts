@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
-import { getSystemSnapshot } from '@/lib/systemStats';
+import { getSystemHistory, getSystemSnapshot } from '@/lib/systemStats';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   try {
     const snapshot = await getSystemSnapshot();
-    return NextResponse.json(snapshot, {
+    const wantsHistory = new URL(request.url).searchParams.get('history') === '1';
+    const body = wantsHistory ? { ...snapshot, history: getSystemHistory() } : snapshot;
+    return NextResponse.json(body, {
       headers: { 'cache-control': 'no-store, max-age=0' },
     });
   } catch (error) {

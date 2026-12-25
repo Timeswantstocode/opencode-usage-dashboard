@@ -110,8 +110,8 @@ function formatWeekdayDay(day: string): string {
 
 function formatRange(start: string, end: string): string {
   if (start === end) return formatMonthDayYear(start);
-  if (start.slice(0, 4) === end.slice(0, 4)) return `${formatMonthDay(start)} – ${formatMonthDayYear(end)}`;
-  return `${formatMonthDayYear(start)} – ${formatMonthDayYear(end)}`;
+  if (start.slice(0, 4) === end.slice(0, 4)) return `${formatMonthDay(start)} to ${formatMonthDayYear(end)}`;
+  return `${formatMonthDayYear(start)} to ${formatMonthDayYear(end)}`;
 }
 
 function clamp(n: number, lo: number, hi: number): number {
@@ -201,7 +201,7 @@ function findBacktestCell(cells: BacktestCell[], horizon: number): BacktestCell 
 }
 
 function formatWape(value: number | null | undefined): string {
-  return typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '—';
+  return typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '-';
 }
 
 // ---------------------------------------------------------------- periods
@@ -563,7 +563,7 @@ function buildHourlySeries(args: {
     raw.push({
       key: `h-${h}`,
       axisLabel: hourAxisLabel(h),
-      tipTitle: `${hour12Label(h)} – ${hour12Label((h + 1) % 24)}`,
+      tipTitle: `${hour12Label(h)} to ${hour12Label((h + 1) % 24)}`,
       actualCum,
       forecastCum,
       backtestCum,
@@ -583,7 +583,7 @@ function buildHourlySeries(args: {
     tickIndices,
     projectedTotal,
     rangeDescription: 'today, hourly',
-    subtitle: 'cumulative total · hourly',
+    subtitle: 'Cumulative total · hourly',
     isHourly: true,
     nowLabel: 'NOW',
   };
@@ -612,7 +612,7 @@ function buildDailySeries(args: {
     tickIndices: [],
     projectedTotal,
     rangeDescription,
-    subtitle: 'cumulative total · actual vs predicted',
+    subtitle: 'Cumulative total · actual vs predicted',
     isHourly: false,
     nowLabel: 'TODAY',
   };
@@ -739,7 +739,7 @@ function buildDailySeries(args: {
     tickIndices,
     projectedTotal,
     rangeDescription,
-    subtitle: 'cumulative total · actual vs predicted',
+    subtitle: 'Cumulative total · actual vs predicted',
     isHourly: false,
     nowLabel: 'TODAY',
   };
@@ -943,7 +943,6 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
         <section className={s.panel} aria-labelledby="forecast-empty-title">
           <header className={s.head}>
             <div className={s.headText}>
-              <p className={s.eyebrow}>01 · forecast</p>
               <h2 className={s.title} id="forecast-empty-title">
                 Forecast
               </h2>
@@ -964,7 +963,7 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
   const customRangeLabel =
     customStart === customEnd
       ? formatMonthDayYear(customStart)
-      : `${formatMonthDayYear(customStart)} – ${formatMonthDayYear(customEnd)}`;
+      : `${formatMonthDayYear(customStart)} to ${formatMonthDayYear(customEnd)}`;
 
   const heading =
     horizonKey === 'day'
@@ -990,8 +989,8 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
       : horizonKey === 'custom'
         ? customStart === todayKey
           ? 'today'
-          : `${formatMonthDay(customStart)} – ${formatMonthDay(todayKey)}`
-        : `${formatMonthDay(selectedSpan.start)} – ${formatMonthDay(todayKey)}`;
+          : `${formatMonthDay(customStart)} to ${formatMonthDay(todayKey)}`
+        : `${formatMonthDay(selectedSpan.start)} to ${formatMonthDay(todayKey)}`;
 
   const historyStart = daily[0]?.date ?? todayKey;
   const partialYear = historyStart > `${todayKey.slice(0, 4)}-01-01`;
@@ -1035,11 +1034,10 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
 
   return (
     <div className={s.root}>
-      {/* 01 · Forecast hero */}
+      {/* Forecast hero */}
       <section className={s.panel} aria-labelledby="forecast-title">
         <header className={s.head}>
           <div className={s.headText}>
-            <p className={s.eyebrow}>01 · forecast</p>
             <h2 className={s.title} id="forecast-title">
               {heading}
             </h2>
@@ -1049,10 +1047,10 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
         </header>
 
         <div className={s.horizonBar}>
-          <span className={s.horizonLabel} id="forecast-period-label">
+          <span className={s.srOnly} id="forecast-period-label">
             Period
           </span>
-          <div className={s.horizonGroup} role="group" aria-labelledby="forecast-period-label">
+          <div className={s.segmented} role="group" aria-labelledby="forecast-period-label">
             {HORIZON_PRESETS.map((preset) => (
               <button
                 key={preset.key}
@@ -1064,36 +1062,33 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
                 {preset.label}
               </button>
             ))}
-            {horizonKey === 'custom' ? (
-              <span className={s.dateRange}>
-                <label className={s.dateField}>
-                  <span>From</span>
-                  <input
-                    type="date"
-                    aria-label="Custom range start date"
-                    value={customFromValue}
-                    min={minDate}
-                    max={maxFrom}
-                    onChange={(event) => handleFromChange(event.target.value)}
-                  />
-                </label>
-                <span className={s.dateSep} aria-hidden="true">
-                  –
-                </span>
-                <label className={s.dateField}>
-                  <span>To</span>
-                  <input
-                    type="date"
-                    aria-label="Custom range end date"
-                    value={customToValue}
-                    min={minDate}
-                    max={maxTo}
-                    onChange={(event) => handleToChange(event.target.value)}
-                  />
-                </label>
-              </span>
-            ) : null}
           </div>
+          {horizonKey === 'custom' ? (
+            <div className={s.dateRange}>
+              <label className={s.dateField}>
+                <span>From</span>
+                <input
+                  type="date"
+                  aria-label="Custom range start date"
+                  value={customFromValue}
+                  min={minDate}
+                  max={maxFrom}
+                  onChange={(event) => handleFromChange(event.target.value)}
+                />
+              </label>
+              <label className={s.dateField}>
+                <span>To</span>
+                <input
+                  type="date"
+                  aria-label="Custom range end date"
+                  value={customToValue}
+                  min={minDate}
+                  max={maxTo}
+                  onChange={(event) => handleToChange(event.target.value)}
+                />
+              </label>
+            </div>
+          ) : null}
         </div>
 
         <dl className={s.kpis}>
@@ -1132,7 +1127,7 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
                 <dd className={s.kpiValue}>{formatTokens(selectedStat.projectedTok)}</dd>
                 <dd className={s.kpiSub}>
                   <span className={s.subLine}>
-                    80% range {formatTokens(selectedStat.lo80Tok)} – {formatTokens(selectedStat.hi80Tok)}
+                    80% range {formatTokens(selectedStat.lo80Tok)} to {formatTokens(selectedStat.hi80Tok)}
                   </span>
                   <span className={s.subLine}>{formatTokens(selectedStat.toGoTok)} to go</span>
                 </dd>
@@ -1147,7 +1142,7 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
                 <dd className={s.kpiValue}>{usdShort(selectedStat.projectedCost)}</dd>
                 <dd className={s.kpiSub}>
                   <span className={s.subLine}>
-                    80% range {usdShort(selectedStat.lo80Cost)} – {usdShort(selectedStat.hi80Cost)}
+                    80% range {usdShort(selectedStat.lo80Cost)} to {usdShort(selectedStat.hi80Cost)}
                   </span>
                   <span className={s.subLine}>{usdShort(selectedStat.toGoCost)} to go</span>
                 </dd>
@@ -1190,18 +1185,17 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
         <p className={s.footnote}>
           {horizonKey === 'custom'
             ? customComplete
-              ? 'Completed range: cumulative actual vs the one-step predicted path (scaled to meet the final actual total). Past-only range, so no forward forecast or 80% range applies.'
-              : 'Cumulative totals for the selected range. Actual is the ivory line; the single predicted line combines elapsed one-step predictions (scaled to meet today’s forecast) with the forecast to the range end. 80% ranges are in the summary; cost spikes from premium models remain the biggest uncertainty.'
-            : 'Cumulative totals for the selected period. Actual is the ivory line; the single predicted line combines elapsed one-step predictions (scaled to meet today’s forecast) with the forecast to period end. 80% ranges are in the summary; cost spikes from premium models remain the biggest uncertainty.'}
+              ? 'Completed range: cumulative actual vs the one-step predicted path.'
+              : 'Cumulative totals for the selected range. Actual vs predicted; 80% range above.'
+            : 'Actual vs predicted cumulative. The 80% range is shown above; beyond 30 days it is extrapolated.'}
           {trimmed ? ` History starts ${formatDay(historyStart)}.` : ''}
         </p>
       </section>
 
-      {/* 02 · All periods */}
+      {/* All periods */}
       <section className={s.panel} aria-labelledby="period-title">
         <header className={s.head}>
           <div className={s.headText}>
-            <p className={s.eyebrow}>02 · all periods</p>
             <h2 className={s.title} id="period-title">
               Where each period lands
             </h2>
@@ -1232,16 +1226,15 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
         </div>
 
         <p className={s.footnote}>
-          So far covers the recorded history; projected finish = actual through yesterday + forecast from today to
-          period end.{partialYear ? ` Year-to-date starts ${formatDay(historyStart)}.` : ''}
+          Projected finish = actual through yesterday + forecast to period end.
+          {partialYear ? ` Year-to-date starts ${formatDay(historyStart)}.` : ''}
         </p>
       </section>
 
-      {/* 03 · Model & accuracy */}
+      {/* Model and accuracy */}
       <section className={s.panel} aria-labelledby="model-title">
         <header className={s.head}>
           <div className={s.headText}>
-            <p className={s.eyebrow}>03 · model check</p>
             <h2 className={s.title} id="model-title">
               How the forecast is made
             </h2>
@@ -1255,25 +1248,22 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
               <dt className={s.methodLabel}>Tokens</dt>
               <dd className={s.methodText}>
                 Weekday-adjusted recent level: a fast EWMA(0.6) blended with a 28-day deseasonalized mean. Weekday
-                factors come from the last 56 completed days and fade partly; the fast weight decays with a 7-day
-                half-life. No runaway trend.
+                factors come from the last 56 completed days; the fast weight decays with a 7-day half-life and there
+                is no runaway trend.
               </dd>
             </div>
             <div className={s.methodRow}>
               <dt className={s.methodLabel}>Cost</dt>
               <dd className={s.methodText}>
-                50% token forecast × median cost per token (last 5 active days) + 50% median recent daily cost. This
-                adapts within days when your model or price mix changes.
+                50% token forecast × median cost per token (last 5 active days) + 50% median recent daily cost. Adapts
+                within days when your model or price mix changes.
               </dd>
             </div>
             <div className={s.methodRow}>
               <dt className={s.methodLabel}>Chart &amp; range</dt>
               <dd className={s.methodText}>
-                Charts accumulate actual and predicted usage across the selected period (hourly for Today). The
-                predicted line combines elapsed one-step predictions, scaled to today’s forecast, with the forecast to
-                period end; a custom range can be entirely in the past or extend up to 730 days including today. True accuracy is
-                in the backtest table. 80% ranges come from empirical rolling-origin errors and widen with horizon;
-                beyond 30 days they are extrapolated.
+                Charts accumulate actual and predicted usage across the selected period, hourly for Today. 80% ranges
+                come from rolling-origin errors and widen with horizon; beyond 30 days they are extrapolated.
               </dd>
             </div>
           </dl>
@@ -1312,7 +1302,7 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
                         </th>
                         <td className={s.num}>{formatWape(tok?.wapeTotal)}</td>
                         <td className={s.num}>{formatWape(cost?.wapeTotal)}</td>
-                        <td className={s.num}>{origins > 0 ? formatNumber(origins) : '—'}</td>
+                        <td className={s.num}>{origins > 0 ? formatNumber(origins) : '-'}</td>
                       </tr>
                     );
                   })}
@@ -1321,10 +1311,7 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
             </div>
 
             <div className={s.notes}>
-              <p className={s.caption}>
-                WAPE = total absolute error ÷ actual total across all rolling origins (models learn only from earlier
-                days). Horizons beyond 30 days are extrapolated.
-              </p>
+              <p className={s.caption}>WAPE = total absolute error / actual total across rolling origins.</p>
               {warnings.map((warning) => (
                 <p className={s.warn} key={warning}>
                   {warning}

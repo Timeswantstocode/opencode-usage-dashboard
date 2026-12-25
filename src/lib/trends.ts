@@ -12,13 +12,13 @@ type PeriodRow = { key: string; start: string; end: string; label: string; token
 export type CompareReport = {
   /** "Today", "Last 7 days", "Last 30 days", "Last 90 days", "Custom range", "Best week", or "All time". */
   label: string;
-  /** The exact window, e.g. "Last 7 days · Oct 19 – Oct 25" or "CUSTOM · OCT 1 – OCT 10". */
+  /** The exact window, e.g. "Last 7 days · Oct 19 - Oct 25" or "Custom range · Oct 1 - Oct 10". */
   rangeLabel: string;
   /** Explicit comparison line, e.g. "Today vs yesterday" or "Best week vs the typical week". */
   title: string;
   /** One sentence explaining the current, delta and previous figures. */
   description: string;
-  /** "vs prior 7 days · Oct 12 – Oct 18", "vs the typical week", or "no prior period". */
+  /** "vs prior 7 days · Oct 12 - Oct 18", "vs the typical week", or "no prior period". */
   comparisonLabel: string;
   /** Prefix before the previous value: "previous" normally, "typical" for the all-time comparison. */
   previousPrefix: 'previous' | 'typical';
@@ -43,16 +43,16 @@ const DAY_MS = 86_400_000;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const DURATION_BUCKETS = [
-  { label: '<5m', min: 0, max: 5 * 60_000 }, { label: '5–15m', min: 5 * 60_000, max: 15 * 60_000 },
-  { label: '15–30m', min: 15 * 60_000, max: 30 * 60_000 }, { label: '30–60m', min: 30 * 60_000, max: 60 * 60_000 },
-  { label: '1–2h', min: 60 * 60_000, max: 120 * 60_000 }, { label: '2–4h', min: 120 * 60_000, max: 240 * 60_000 },
+  { label: '<5m', min: 0, max: 5 * 60_000 }, { label: '5-15m', min: 5 * 60_000, max: 15 * 60_000 },
+  { label: '15-30m', min: 15 * 60_000, max: 30 * 60_000 }, { label: '30-60m', min: 30 * 60_000, max: 60 * 60_000 },
+  { label: '1-2h', min: 60 * 60_000, max: 120 * 60_000 }, { label: '2-4h', min: 120 * 60_000, max: 240 * 60_000 },
   { label: '4h+', min: 240 * 60_000, max: Number.POSITIVE_INFINITY },
 ] as const;
 const BLOCK_STARTS = [0, 5, 10, 15, 20] as const;
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 const windowLabel = (start: number, long = false): string =>
-  long ? `${pad(start)}:00–${pad((start + 5) % 24)}:00` : `${pad(start)}–${pad((start + 5) % 24)}`;
+  long ? `${pad(start)}:00-${pad((start + 5) % 24)}:00` : `${pad(start)}-${pad((start + 5) % 24)}`;
 
 /** Clone `daily` with the newest day refreshed from the live counters. */
 export function liveDaily(data: StatsResponse): DailyPoint[] {
@@ -83,17 +83,17 @@ export function deltaTone(value: Delta): 'up' | 'down' | 'flat' | 'new' {
   return value.ratio > 0 ? 'up' : 'down';
 }
 
-/** "▲ 12.4%", "▼ 3.1%", "new", or "—". */
+/** "▲ 12.4%", "▼ 3.1%", "new", or "-". */
 export function deltaText(value: Delta): string {
   const tone = deltaTone(value);
   if (tone === 'new') return 'new';
-  if (tone === 'flat') return value.ratio === null ? '—' : '0.0%';
+  if (tone === 'flat') return value.ratio === null ? '-' : '0.0%';
   return `${tone === 'up' ? '▲' : '▼'} ${(Math.abs(value.ratio ?? 0) * 100).toFixed(1)}%`;
 }
 
 function windowText(start: string, end: string): string {
   if (!start) return '';
-  return start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`;
+  return start === end ? formatDay(start) : `${formatDay(start)} - ${formatDay(end)}`;
 }
 
 type RollingWeek = { start: string; end: string; totals: Totals };
@@ -153,12 +153,12 @@ export function periodCompare(data: StatsResponse): CompareReport {
     rangeName = 'All time';
     previousPrefix = 'typical';
     title = 'Best week vs the typical week';
-    description = 'The strongest 7-day stretch in your history compared with the median week.';
+    description = 'Your strongest 7-day stretch compared with the median week.';
   } else if (allTime) {
     label = 'All time';
     rangeName = label;
     title = 'All time';
-    description = 'All-time totals; there is not yet a second full week to compare against.';
+    description = 'All-time totals. A second full week is needed to compare.';
   } else {
     const startIndex = history.findIndex((day) => day.date === windowStart);
     const endIndex = startIndex >= 0 ? startIndex : Math.max(0, history.length - currentDays.length);
@@ -178,7 +178,7 @@ export function periodCompare(data: StatsResponse): CompareReport {
         ? `Last ${days} days vs the prior ${priorDays} ${priorDays === 1 ? 'day' : 'days'}`
         : `Last ${days} days`;
     }
-    description = 'Each metric shows the selected range, the change from the previous period of the same length, and the previous value.';
+    description = 'Selected range, change from the previous period, and the previous value.';
   }
 
   const current: Totals = weekCompare && bestWeek
@@ -214,7 +214,7 @@ export function periodCompare(data: StatsResponse): CompareReport {
     description,
     comparisonLabel,
     previousPrefix,
-    previousLabel: allTime && !weekCompare ? 'no prior period' : '—',
+    previousLabel: allTime && !weekCompare ? 'no prior period' : '-',
     current,
     previous,
     hasPrevious,
@@ -256,7 +256,7 @@ function groupRows(days: readonly DailyPoint[], keyOf: (day: string) => string, 
 
 /** ISO weeks, Monday start, oldest to newest. */
 export function weeklyRows(days: readonly DailyPoint[]): PeriodRow[] {
-  return groupRows(days, mondayOf, (_key, start, end) => (start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`));
+  return groupRows(days, mondayOf, (_key, start, end) => (start === end ? formatDay(start) : `${formatDay(start)} - ${formatDay(end)}`));
 }
 
 /** Calendar months, oldest to newest. */
@@ -370,7 +370,7 @@ export function buildInsights(data: StatsResponse): Insight[] {
   const weekMedian = median(weeks.map((week) => week.tokens));
   const peakWeek = weeks.reduce<PeriodRow | null>((best, week) => (!best || week.tokens > best.tokens ? week : best), null);
   if (weeks.length >= 3 && peakWeek && weekMedian > 0 && peakWeek.tokens / weekMedian >= 1.15) {
-    add('peak week', `Your heaviest week was ${peakWeek.start} with ${formatTokens(peakWeek.tokens)} tokens (${(peakWeek.tokens / weekMedian).toFixed(1)}× your median week).`);
+    add('Peak week', `Your heaviest week was ${peakWeek.start} with ${formatTokens(peakWeek.tokens)} tokens (${(peakWeek.tokens / weekMedian).toFixed(1)}× your median week).`);
   }
 
   const recent = days.slice(-30);
@@ -381,7 +381,7 @@ export function buildInsights(data: StatsResponse): Insight[] {
     const from = before.cost / before.sessions;
     const to = after.cost / after.sessions;
     if (from > 0 && Math.abs(to - from) / from >= 0.08) {
-      add('cost per session', `Cost per session is ${to < from ? 'falling' : 'rising'}: ${formatUsd(from)} → ${formatUsd(to)} over the last ${recent.length} days.`);
+      add('Cost per session', `Cost per session is ${to < from ? 'falling' : 'rising'}: ${formatUsd(from)} → ${formatUsd(to)} over the last ${recent.length} days.`);
     }
   }
 
@@ -393,29 +393,29 @@ export function buildInsights(data: StatsResponse): Insight[] {
     if (dow === 0 || dow === 6) weekend += day.tokens;
   }
   if (days.length >= 7 && all.tokens > 0 && weekend > 0) {
-    add('weekend share', `Weekends carry ${formatPercent(weekend / all.tokens, 0)} of your tokens.`);
+    add('Weekend share', `Weekends carry ${formatPercent(weekend / all.tokens, 0)} of your tokens.`);
   }
 
   const topDay = byWeekday.indexOf(Math.max(...byWeekday));
   const topShare = all.tokens > 0 ? (byWeekday[topDay] ?? 0) / all.tokens : 0;
   if (days.length >= 14 && topShare >= 0.16 && topDay !== 0 && topDay !== 6) {
-    add('busiest day', `${WEEKDAYS[topDay]}s carry the most tokens (${formatPercent(topShare, 0)} of the total).`);
+    add('Busiest day', `${WEEKDAYS[topDay]}s carry the most tokens (${formatPercent(topShare, 0)} of the total).`);
   }
 
   const blocks = blockReport(data.sessions);
   const peakBlock = blocks.buckets.reduce<BlockBucket | null>((best, bucket) => (!best || bucket.tokens > best.tokens ? bucket : best), null);
   const windowShare = peakBlock && blocks.totalTokens > 0 ? peakBlock.tokens / blocks.totalTokens : 0;
-  if (peakBlock && windowShare >= 0.22) add('peak window', `Your peak 5-hour window is ${peakBlock.span}, with ${formatPercent(windowShare, 0)} of session tokens.`);
+  if (peakBlock && windowShare >= 0.22) add('Peak window', `Your peak 5-hour window is ${peakBlock.span}, with ${formatPercent(windowShare, 0)} of session tokens.`);
 
   const project = data.projects[0];
   if (project && data.projects.length >= 2 && project.share >= 0.25) {
-    add('project mix', `${project.name} accounts for ${formatPercent(project.share, 0)} of tokens across ${data.projects.length} projects.`);
+    add('Project mix', `${project.name} accounts for ${formatPercent(project.share, 0)} of tokens across ${data.projects.length} projects.`);
   }
 
-  if (all.tokens > 0 && data.totals.cacheHitRate > 0) add('cache', `${formatPercent(data.totals.cacheHitRate, 0)} of prompt tokens came from the cache.`);
+  if (all.tokens > 0 && data.totals.cacheHitRate > 0) add('Cache', `${formatPercent(data.totals.cacheHitRate, 0)} of prompt tokens came from the cache.`);
 
   const activeDays = days.filter((day) => day.tokens > 0).length;
-  if (all.tokens > 0) add('volume', `You moved ${formatTokens(all.tokens)} tokens across ${activeDays} active ${activeDays === 1 ? 'day' : 'days'} for ${formatUsd(all.cost)}.`);
+  if (all.tokens > 0) add('Volume', `You moved ${formatTokens(all.tokens)} tokens across ${activeDays} active ${activeDays === 1 ? 'day' : 'days'} for ${formatUsd(all.cost)}.`);
 
   return out.slice(0, 6);
 }

@@ -57,11 +57,12 @@ function SortHeader({ label, sortKey, sort, onSort, className }: SortHeaderProps
     >
       <button type="button" className={styles.sortButton} onClick={() => onSort(sortKey)}>
         <span>{label}</span>
-        {active ? (
-          <span className={styles.sortArrow} aria-hidden="true">
-            {sort.dir === 'asc' ? '▲' : '▼'}
-          </span>
-        ) : null}
+        <span
+          className={active ? `${styles.sortArrow} ${styles.sortArrowOn}` : styles.sortArrow}
+          aria-hidden="true"
+        >
+          {active ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}
+        </span>
       </button>
     </th>
   );
@@ -69,9 +70,9 @@ function SortHeader({ label, sortKey, sort, onSort, className }: SortHeaderProps
 
 /** Effective blended rate: cost divided by tokens, shown per million. */
 function ratePerMillion(row: { tokens: Tokens; cost: number }): string {
-  if (row.tokens.total <= 0 || row.cost <= 0) return '—';
+  if (row.tokens.total <= 0 || row.cost <= 0) return '-';
   const rate = (row.cost / row.tokens.total) * 1e6;
-  return rate > 0 ? `$${rate.toFixed(2)}` : '—';
+  return rate > 0 ? `$${rate.toFixed(2)}` : '-';
 }
 
 /** Input/output/cache/reasoning breakdown under a phone card's key figures. */
@@ -213,15 +214,7 @@ export function ModelsTab({ data }: { data: StatsResponse }) {
     <section className={styles.tab} aria-label="Model usage">
       <header className={styles.header}>
         <div className={styles.headerRow}>
-          <p className={styles.explainer}>
-            {group === 'model'
-              ? 'Provider, model and variant totals. Sort by tokens, share or cost.'
-              : group === 'common'
-                ? 'Model totals merged across providers and variants. Sort by tokens, share or cost.'
-                : 'Provider totals for the current selection. Sort by tokens, share or cost.'}
-          </p>
           <div className={styles.toggle} role="group" aria-label="Group by">
-            <span className={styles.toggleLabel}>Group by</span>
             <button
               type="button"
               className={group === 'model' ? `${styles.tabButton} ${styles.tabOn}` : styles.tabButton}
@@ -247,6 +240,13 @@ export function ModelsTab({ data }: { data: StatsResponse }) {
               Provider
             </button>
           </div>
+          <p className={styles.explainer}>
+            {group === 'model'
+              ? 'Every model and variant.'
+              : group === 'common'
+                ? 'Merged across providers and variants.'
+                : 'Totals by provider.'}
+          </p>
           <div className={styles.sortControl} role="group" aria-label="Sort rows">
             <label className={styles.sortLabel} htmlFor={sortId}>
               Sort
@@ -273,6 +273,8 @@ export function ModelsTab({ data }: { data: StatsResponse }) {
           </div>
         </div>
       </header>
+
+      <div className={styles.panel}>
 
       {group === 'model' ? (
         <table className={`${styles.table} ${styles.modelTable} ${styles.desktopOnly}`}>
@@ -386,7 +388,7 @@ export function ModelsTab({ data }: { data: StatsResponse }) {
                     {model.variant ? (
                       <span className={styles.badge}>{model.variant}</span>
                     ) : (
-                      <span className={styles.dash}>—</span>
+                      <span className={styles.dash}>-</span>
                     )}
                   </td>
                   <td className={`${styles.num} ${styles.hideXs}`}>
@@ -402,16 +404,16 @@ export function ModelsTab({ data }: { data: StatsResponse }) {
                     {formatTokensShort(model.tokens.cacheRead)}
                   </td>
                   <td
-                    className={styles.num}
+                    className={`${styles.num} ${styles.emph}`}
                     data-tip={`${formatNumber(model.tokens.total)} tokens`}
                   >
                     {formatTokensShort(model.tokens.total)}
                   </td>
                   <td className={styles.num}>{formatPercent(model.share)}</td>
-                  <td className={styles.num} data-tip={formatUsdExact(model.cost)}>
+                  <td className={`${styles.num} ${styles.emph}`} data-tip={formatUsdExact(model.cost)}>
                     {formatCost(model.cost)}
                   </td>
-                  <td className={styles.num}>{ratePerMillion(model)}</td>
+                  <td className={`${styles.num} ${styles.rate}`}>{ratePerMillion(model)}</td>
                 </tr>
               ))
             )}
@@ -538,16 +540,16 @@ export function ModelsTab({ data }: { data: StatsResponse }) {
                     {formatTokensShort(row.tokens.cacheRead)}
                   </td>
                   <td
-                    className={styles.num}
+                    className={`${styles.num} ${styles.emph}`}
                     data-tip={`${formatNumber(row.tokens.total)} tokens`}
                   >
                     {formatTokensShort(row.tokens.total)}
                   </td>
                   <td className={styles.num}>{formatPercent(row.share)}</td>
-                  <td className={styles.num} data-tip={formatUsdExact(row.cost)}>
+                  <td className={`${styles.num} ${styles.emph}`} data-tip={formatUsdExact(row.cost)}>
                     {formatCost(row.cost)}
                   </td>
-                  <td className={styles.num}>{ratePerMillion(row)}</td>
+                  <td className={`${styles.num} ${styles.rate}`}>{ratePerMillion(row)}</td>
                 </tr>
               ))
             )}
@@ -603,16 +605,19 @@ export function ModelsTab({ data }: { data: StatsResponse }) {
               sortedProviders.map((provider) => (
                 <tr key={provider.provider} className={styles.row}>
                   <td className={styles.providerCell}>{provider.provider}</td>
-                  <td className={styles.num} data-tip={`${formatNumber(provider.tokens.total)} tokens`}>
+                  <td
+                    className={`${styles.num} ${styles.emph}`}
+                    data-tip={`${formatNumber(provider.tokens.total)} tokens`}
+                  >
                     {formatTokensShort(provider.tokens.total)}
                   </td>
                   <td className={`${styles.num} ${styles.hideXs}`}>{formatNumber(provider.messages)}</td>
                   <td className={`${styles.num} ${styles.hideXs}`}>{formatNumber(provider.models)}</td>
                   <td className={styles.num}>{formatPercent(provider.share)}</td>
-                  <td className={styles.num} data-tip={formatUsdExact(provider.cost)}>
+                  <td className={`${styles.num} ${styles.emph}`} data-tip={formatUsdExact(provider.cost)}>
                     {formatCost(provider.cost)}
                   </td>
-                  <td className={styles.num}>{ratePerMillion(provider)}</td>
+                  <td className={`${styles.num} ${styles.rate}`}>{ratePerMillion(provider)}</td>
                 </tr>
               ))
             )}
@@ -745,6 +750,7 @@ export function ModelsTab({ data }: { data: StatsResponse }) {
             </article>
           ))
         )}
+      </div>
       </div>
 
       {selected ? (

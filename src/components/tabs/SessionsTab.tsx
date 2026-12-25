@@ -153,13 +153,13 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
   return (
     <section className={styles.tab} aria-label="Session usage">
       <header className={styles.header}>
-        <p className={styles.explainer}>The 300 heaviest sessions in the selected range.</p>
+        <p className={styles.explainer}>Top 300 by tokens.</p>
         <ExportMenu data={data} />
       </header>
 
       <div className={styles.toolbar}>
         <label className={styles.field}>
-          <span className={styles.fieldLabel}>Search</span>
+          <span className="sr-only">Search</span>
           <input
             type="search"
             className={styles.input}
@@ -171,7 +171,7 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
         </label>
 
         <label className={styles.field}>
-          <span className={styles.fieldLabel}>Project</span>
+          <span className="sr-only">Project</span>
           <span className={styles.selectWrap}>
             <select
               className={styles.select}
@@ -193,7 +193,7 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
 
         <div className={styles.mobileSort}>
           <label className={styles.field}>
-            <span className={styles.fieldLabel}>Sort</span>
+            <span className="sr-only">Sort</span>
             <span className={styles.selectWrap}>
               <select
                 className={styles.select}
@@ -217,9 +217,6 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
             </span>
           </label>
           <div className={styles.field}>
-            <span className={styles.fieldLabel} aria-hidden="true">
-              Order
-            </span>
             <button
               type="button"
               className={styles.sortDirection}
@@ -233,6 +230,7 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
         </div>
       </div>
 
+      <div className={styles.panel}>
       <table className={styles.table}>
         <caption className="sr-only">
           The 300 heaviest sessions in the range, with subagent sessions indented.
@@ -314,7 +312,6 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
                   className={rowClass}
                   tabIndex={0}
                   aria-haspopup="dialog"
-                  style={{ cursor: 'pointer' }}
                   onClick={() => setSelected(session)}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
@@ -371,7 +368,7 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
                       />
                     </span>
                   </td>
-                  <td className={styles.num}>{formatCost(session.cost)}</td>
+                  <td className={`${styles.num} ${styles.costCell}`}>{formatCost(session.cost)}</td>
                 </tr>
               );
             })
@@ -444,6 +441,7 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
         </span>
         {filtered ? <span className={styles.footerTag}>Filtered</span> : null}
       </footer>
+      </div>
 
       {selected ? (
         <SessionDrawer

@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SystemSnapshot } from '@/lib/systemStats';
+import type { SystemHistorySample, SystemSnapshot } from '@/lib/systemStats';
 import s from './SystemTab.module.css';
 
 const POLL_MS = 2500;
-const MAX_POINTS = 60;
+const MAX_POINTS = 240;
 /** No successful sample in this long turns the status from Live to stale. */
 const STALE_MS = 10_000;
 /** One slow poll or a hidden tab leaves a gap instead of a fake straight line. */
@@ -83,6 +83,15 @@ function fmtClock(iso: string): string {
   });
 }
 
+/** `45s ago`, `10m ago`, `1h ago`, `1.5h ago` for the chart's left axis label. */
+function fmtAgo(ms: number): string {
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${Math.round(seconds)}s ago`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)}m ago`;
+  const hours = (seconds / 3600).toFixed(1).replace(/\.0$/, '');
+  return `${hours}h ago`;
+}
+
 function vramPercent(gpu: SystemSnapshot['gpu']): number | null {
   if (!gpu || !isNumber(gpu.vramUsedMiB) || !isNumber(gpu.vramTotalMiB) || gpu.vramTotalMiB <= 0) {
     return null;
@@ -104,6 +113,35 @@ function toSample(snapshot: SystemSnapshot): HistorySample | null {
   };
 }
 
+/** Server ring sample in the chart's point shape; null when the timestamp is bad. */
+function fromHistorySample(entry: SystemHistorySample): HistorySample | null {
+  const at = Date.parse(entry.t);
+  if (!Number.isFinite(at)) return null;
+  const vramUsage =
+    isNumber(entry.vramUsedMiB) && isNumber(entry.vramTotalMiB) && entry.vramTotalMiB > 0
+      ? Math.min(100, Math.max(0, (entry.vramUsedMiB / entry.vramTotalMiB) * 100))
+      : null;
+  const ramUsage =
+    entry.ramTotalBytes > 0 ? (entry.ramUsedBytes / entry.ramTotalBytes) * 100 : null;
+  return {
+    at,
+    cpuUsage: entry.cpuUsage,
+    cpuTemp: entry.cpuTemp,
+    gpuUsage: entry.gpuUsage,
+    gpuTemp: entry.gpuTemp,
+    vramUsage,
+    ramUsage,
+  };
+}
+
+/** Dedupe by timestamp, order oldest first, cap at the chart window. */
+function mergeHistory(previous: HistorySample[], incoming: HistorySample[]): HistorySample[] {
+  const byTime = new Map<number, HistorySample>();
+  for (const sample of previous) byTime.set(sample.at, sample);
+  for (const sample of incoming) byTime.set(sample.at, sample);
+  return [...byTime.values()].sort((a, b) => a.at - b.at).slice(-MAX_POINTS);
+}
+
 const TONE_CLASS: Record<Tone, string> = {
   accent: s.toneAccent,
   yellow: s.toneYellow,
@@ -116,6 +154,15 @@ const TEMP_SOURCE_LABEL: Record<NonNullable<SystemSnapshot['cpu']['tempSource']>
   hwmon: 'hwmon sensor',
   sysfs: 'sysfs thermal zone',
 };
+
+const NOTE_CODE = /^(?:enable-cpu-temp\.cmd|start\.cmd admin)$/;
+
+/** Command names in the temp hint get the mono face; the copy is unchanged. */
+function withCode(text: string) {
+  return text
+    .split(/(enable-cpu-temp\.cmd|start\.cmd admin)/g)
+    .map((part, index) => (NOTE_CODE.test(part) ? <code key={index}>{part}</code> : part));
+}
 
 type HistoryChartProps = {
   title: string;
@@ -275,7 +322,7 @@ function HistoryChart({ title, series, samples, idleMessage, noSeriesMessage }: 
               {spanMs > 0 ? (
                 <>
                   <text x={PAD.left} y={CHART_H - 6} textAnchor="start" className={s.axisLabel}>
-                    {`${Math.round(spanMs / 1000)}s ago`}
+                    {fmtAgo(spanMs)}
                   </text>
                   <text x={PAD.left + plotW} y={CHART_H - 6} textAnchor="end" className={s.axisLabel}>
                     now
@@ -327,6 +374,8 @@ export function SystemTab() {
   const inFlightRef = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
   const staleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The first successful request of this mount also asks for the server's ring.
+  const historyLoadedRef = useRef(false);
 
   const armStaleTimer = useCallback((): void => {
     if (staleTimerRef.current !== null) clearTimeout(staleTimerRef.current);
@@ -345,25 +394,37 @@ export function SystemTab() {
     controllerRef.current = controller;
 
     try {
-      const response = await fetch('/api/system', {
+      const url = historyLoadedRef.current ? '/api/system' : '/api/system?history=1';
+      const response = await fetch(url, {
         cache: 'no-store',
         signal: controller.signal,
         headers: { accept: 'application/json' },
       });
       if (!response.ok) throw new Error(`system request failed: ${response.status}`);
-      const next = (await response.json()) as SystemSnapshot;
+      const payload = (await response.json()) as SystemSnapshot & {
+        history?: SystemHistorySample[];
+      };
       if (!mountedRef.current) return;
+      const { history: rawHistory, ...next } = payload;
       setData(next);
       setStatus('ready');
       setStale(false);
       armStaleTimer();
+      historyLoadedRef.current = true;
       const sample = toSample(next);
-      if (sample) {
+      const seed = Array.isArray(rawHistory)
+        ? rawHistory
+            .map(fromHistorySample)
+            .filter((entry): entry is HistorySample => entry !== null)
+        : [];
+      if (sample || seed.length > 0) {
         setHistory((previous) => {
-          const lastSample = previous[previous.length - 1];
+          const merged = seed.length > 0 ? mergeHistory(previous, seed) : previous;
+          if (!sample) return merged;
+          const lastSample = merged[merged.length - 1];
           // A repeated generatedAt (cached snapshot) replaces the point instead of duplicating it.
           const base =
-            lastSample && lastSample.at === sample.at ? previous.slice(0, -1) : previous;
+            lastSample && lastSample.at === sample.at ? merged.slice(0, -1) : merged;
           return [...base, sample].slice(-MAX_POINTS);
         });
       }
@@ -628,11 +689,7 @@ export function SystemTab() {
   return (
     <div className={s.stack} aria-busy={status === 'loading'}>
       <section className={s.panel} aria-label="Live system overview">
-        <header className={s.head}>
-          <div className={s.headText}>
-            <h2 className={s.title}>System</h2>
-            <p className={s.explainer}>Live CPU, GPU, memory and thermals of this machine.</p>
-          </div>
+        <header className={`${s.head} ${s.headStatus}`}>
           <div className={s.status}>
             <span
               className={`live-dot${tone === 'live' ? '' : ` is-${tone}`}`}
@@ -697,14 +754,14 @@ export function SystemTab() {
       </div>
 
       {tempNote ? (
-        <p className={tempNote.notice ? s.tempNotice : s.footnote}>{tempNote.text}</p>
+        <p className={tempNote.notice ? s.tempNotice : s.footnote}>{withCode(tempNote.text)}</p>
       ) : null}
 
       <section className={s.panel} aria-label="Device information">
         <header className={s.head}>
           <div className={s.headText}>
-            <h2 className={s.title}>Device</h2>
-            <p className={s.explainer}>Host and hardware serving this dashboard.</p>
+            <h2 className={`${s.title} ${s.deviceTitle}`}>Device</h2>
+            <p className={s.explainer}>Host and hardware.</p>
           </div>
         </header>
         <dl className={s.info}>

@@ -1,6 +1,6 @@
 .wrap {
   min-width: 0;
-  padding: 16px 20px 12px;
+  padding: 18px 22px 12px;
 }
 
 .head {
@@ -13,29 +13,27 @@
 .title {
   margin: 0;
   color: var(--ink);
-  font-family: var(--serif);
-  font-size: 20px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 1.15;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .meta {
   margin: 4px 0 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.1em;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .legend {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px 14px;
+  gap: 6px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -46,11 +44,9 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-family: var(--sans);
+  font-size: 12px;
   line-height: 1.4;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -60,6 +56,7 @@
   flex: none;
   width: 16px;
   height: 2px;
+  border-radius: 2px;
 }
 
 .swActual {
@@ -74,15 +71,15 @@
   display: inline-block;
   flex: none;
   width: 0;
-  height: 11px;
-  border-left: 1px dashed var(--muted);
+  height: 12px;
+  border-left: 1px dashed var(--line-strong);
 }
 
 .plot {
   position: relative;
   width: 100%;
   min-width: 0;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .svg {
@@ -93,9 +90,9 @@
 }
 
 .svg:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
-  border-radius: 4px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .svg:focus:not(:focus-visible) {
@@ -123,23 +120,23 @@
 
 .nowLabel {
   fill: var(--muted);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .axis {
   fill: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
 }
 
 .actualLine {
   fill: none;
   stroke: var(--ivory);
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -177,9 +174,8 @@
   height: 100%;
   margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-family: var(--sans);
+  font-size: 12px;
 }
 
 .tipSlot {
@@ -194,9 +190,8 @@
   margin: 0;
   padding: 4px 2px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.03em;
+  font-family: var(--sans);
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -205,8 +200,8 @@
   width: 100%;
   max-width: 100%;
   padding: 8px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--elem);
   box-shadow: var(--shadow-box);
 }
@@ -221,28 +216,30 @@
 
 .tipDate {
   color: var(--ivory);
-  font-family: var(--serif);
-  font-size: 15px;
-  line-height: 1.25;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 .tipBadge {
   flex: none;
-  padding: 1px 6px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--elem);
+  background: color-mix(in srgb, var(--accent) 14%, var(--elem));
   color: var(--accent);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .tipRows {
   display: grid;
-  gap: 3px;
-  margin: 8px 0 0;
+  gap: 2px;
+  margin: 6px 0 0;
 }
 
 .tipRow {
@@ -251,17 +248,15 @@
   justify-content: space-between;
   gap: 10px;
   margin: 0;
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .tipRow dt {
   flex: none;
   color: var(--muted);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .tipRow dd {
@@ -279,26 +274,14 @@
 
 @media (max-width: 640px) {
   .wrap {
-    padding: 14px 12px 10px;
-  }
-
-  .meta {
-    letter-spacing: 0.06em;
+    padding: 14px 16px 10px;
   }
 
   .legend {
-    gap: 4px 10px;
-  }
-
-  .legendItem {
-    letter-spacing: 0.04em;
+    gap: 6px 12px;
   }
 
   .tipSlot {
     min-height: 122px;
-  }
-
-  .tipRow {
-    font-size: 11px;
   }
 }

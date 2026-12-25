@@ -1,7 +1,10 @@
 .panel {
   min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--panel);
+  box-shadow: var(--shadow-card);
 }
 
 .head {
@@ -9,9 +12,8 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 16px 20px 14px;
-  border-bottom: 1px solid var(--line);
+  gap: 6px 16px;
+  padding: 20px 24px 16px;
 }
 
 .headText {
@@ -21,75 +23,76 @@
   gap: 4px;
 }
 
-.eyebrow {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .subtitle {
-  color: var(--ink-soft);
-  font-family: var(--mono);
-  font-size: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  line-height: 1.45;
 }
 
 .note {
+  margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+  line-height: 1.45;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
+  padding: 0 24px 20px;
 }
 
 .cell {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 10px;
-  padding: 20px 20px 18px;
-  border-right: 1px solid var(--line);
-}
-
-.cell:last-child {
-  border-right: 0;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: var(--radius-box);
+  background: var(--elem);
 }
 
 .label {
   margin: 0;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  white-space: nowrap;
   overflow: hidden;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .value {
   margin: 0;
-  color: var(--ivory);
-  font-family: var(--serif);
-  font-size: clamp(34px, 3.3vw, 42px);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  white-space: nowrap;
   overflow: hidden;
+  color: var(--ivory);
+  font-family: var(--sans);
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .added {
@@ -109,66 +112,71 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px 24px;
-  padding: 12px 20px;
+  padding: 14px 24px;
   border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
 }
 
 .ratio {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
+  margin: 0;
 }
 
 .footerLabel {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-family: var(--sans);
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .ratioValue {
   color: var(--ink);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  font-weight: 550;
 }
 
 .largest {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  margin-left: auto;
+  margin: 0 0 0 auto;
 }
 
 .largestTitle {
   max-width: 34ch;
   overflow: hidden;
-  color: var(--ink-soft);
-  font-family: var(--serif);
+  color: var(--ink);
+  font-family: var(--sans);
   font-size: 13px;
-  font-style: italic;
+  font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .largestDiff {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .empty {
-  padding: 4px 0;
+  margin: 0;
+  padding: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
+  font-family: var(--sans);
+  font-size: 12px;
 }
 
 @media (max-width: 1099px) {
@@ -176,40 +184,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cell {
-    border-bottom: 1px solid var(--line);
-  }
-
-  .cell:nth-child(2n) {
-    border-right: 0;
-  }
-
-  .cell:nth-child(n + 3) {
-    border-bottom: 0;
-  }
-
-  .value {
-    font-size: 34px;
-  }
-
   .largest {
     margin-left: 0;
-  }
-}
-
-@media (max-width: 560px) {
-  .head,
-  .footer {
-    padding-right: 14px;
-    padding-left: 14px;
-  }
-
-  .cell {
-    padding: 16px 14px 14px;
-  }
-
-  .value {
-    font-size: 28px;
   }
 }
 
@@ -217,39 +193,35 @@
   .head {
     align-items: flex-start;
     gap: 8px 12px;
-    padding: 12px;
+    padding: 16px 16px 12px;
   }
 
   .headText {
     flex: 1 1 100%;
   }
 
-  .eyebrow,
   .subtitle,
   .note {
     overflow-wrap: anywhere;
-    white-space: normal;
   }
 
   .note {
-    line-height: 1.45;
+    flex: 1 1 100%;
+  }
+
+  .grid {
+    gap: 10px;
+    padding: 0 16px 16px;
   }
 
   .cell {
-    gap: 8px;
-    padding: 12px;
+    gap: 6px;
+    padding: 14px;
   }
 
-  .label {
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    white-space: normal;
-  }
-
+  .label,
   .value {
     overflow: visible;
-    font-size: clamp(22px, 6vw, 26px);
     overflow-wrap: anywhere;
     text-overflow: clip;
     white-space: normal;
@@ -257,19 +229,18 @@
 
   .footer {
     gap: 8px 14px;
-    padding: 12px;
+    padding: 12px 16px;
   }
 
   .ratio {
     flex-wrap: wrap;
-    gap: 2px 8px;
+    gap: 2px 6px;
   }
 
   .largest {
     flex: 1 1 100%;
     flex-wrap: wrap;
     gap: 4px 8px;
-    margin-left: 0;
   }
 
   .largestTitle {
@@ -283,5 +254,11 @@
 
   .empty {
     overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 399px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

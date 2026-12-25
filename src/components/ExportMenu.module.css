@@ -1,9 +1,9 @@
-/* Export control in the Sessions tab header. Flat text trigger, hairline menu. */
+/* Export control in the Sessions tab header. Quiet pill trigger, soft card menu. */
 
 .bar {
   display: flex;
+  flex: none;
   justify-content: flex-end;
-  margin-top: 8px;
 }
 
 .menu {
@@ -13,46 +13,52 @@
 .trigger {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  height: 36px;
   appearance: none;
-  padding: 2px 0;
+  padding: 0 12px;
   border: 0;
-  border-bottom: 1px solid transparent;
-  background: none;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  border-radius: var(--radius-control);
+  background: var(--elem);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.trigger:hover {
-  border-bottom-color: var(--line-strong);
-  color: var(--ink);
+.trigger:hover,
+.trigger[aria-expanded='true'] {
+  background: var(--elem-2, var(--elem));
 }
 
 .trigger:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .caret {
-  font-size: 9px;
+  color: var(--muted);
+  font-size: 10px;
   line-height: 1;
 }
 
 .list {
   position: absolute;
-  top: calc(100% + 7px);
+  top: calc(100% + 6px);
   right: 0;
   z-index: 5;
-  min-width: 168px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-box);
   background: var(--panel);
-  box-shadow: none;
+  box-shadow: var(--shadow-box);
 }
 
 .item {
@@ -61,39 +67,37 @@
   appearance: none;
   padding: 8px 10px;
   border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
+  border-radius: 8px;
+  background: transparent;
   color: var(--ink-soft);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
+  font-family: var(--sans);
+  font-size: 13px;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.item:last-child {
-  border-bottom: 0;
-}
-
-.item:hover {
+.item:hover,
+.item:focus {
   background: var(--elem);
   color: var(--ink);
 }
 
 .item:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trigger,
+  .item {
+    transition: background-color var(--dur, 200ms) var(--ease, cubic-bezier(0.32, 0.72, 0, 1));
+  }
 }
 
 /* Tablet touch sizing ----------------------------------------------------- */
 
 @media (max-width: 900px) {
-  .trigger {
-    min-height: 44px;
-    padding: 0 8px;
-  }
-
   .list {
     max-width: calc(100vw - 32px);
   }
@@ -103,23 +107,19 @@
     align-items: center;
     min-height: 44px;
     padding: 10px 12px;
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 
-@media (max-width: 640px) {
-  .bar {
-    flex: none;
-    margin-top: 0;
-    margin-left: auto;
-  }
+/* Phones ------------------------------------------------------------------ */
 
+@media (max-width: 640px) {
   .trigger {
+    height: 44px;
     min-height: 44px;
-    padding: 0 10px;
+    padding: 0 14px;
     border: 1px solid var(--line);
-    font-size: 11px;
-    letter-spacing: 0.08em;
+    font-size: 14px;
   }
 
   .trigger:hover {
@@ -128,18 +128,10 @@
 
   .list {
     right: 0;
-    width: min(260px, calc(100vw - 32px));
+    width: min(220px, calc(100vw - 32px));
     min-width: 0;
     max-width: calc(100vw - 32px);
     max-height: calc(100dvh - 80px);
     overflow-y: auto;
-  }
-
-  .item {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 10px 14px;
-    font-size: 13px;
   }
 }

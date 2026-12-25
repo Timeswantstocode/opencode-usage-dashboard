@@ -14,13 +14,10 @@ export function SessionHistogram({ data }: { data: StatsResponse }) {
   return (
     <section className={s.panel} aria-labelledby="trends-duration-title">
       <header className={s.head}>
-        <div>
-          <p className={s.eyebrow}>05 · session length</p>
-          <h2 className={s.title} id="trends-duration-title">
-            How long sessions run
-          </h2>
-        </div>
-        <p className={s.note}>top {formatNumber(report.total)} sessions</p>
+        <h2 className={s.title} id="trends-duration-title">
+          How long sessions run
+        </h2>
+        <p className={s.note}>top {formatNumber(report.total)} sessions by tokens</p>
       </header>
 
       <div className={s.stats}>
@@ -58,7 +55,7 @@ export function SessionHistogram({ data }: { data: StatsResponse }) {
         </ul>
       )}
 
-      <p className={s.footnote}>Top 300 sessions by tokens · durations run first message to last.</p>
+      <p className={s.footnote}>Durations run from first message to last.</p>
     </section>
   );
 }

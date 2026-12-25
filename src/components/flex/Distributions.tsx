@@ -3,10 +3,10 @@ import type { CompositionSlice, Distributions } from '@/lib/flexStats';
 import s from './Distributions.module.css';
 
 const COLORS: Record<CompositionSlice['id'], string> = {
-  input: 'var(--blue, #6ba1e6)',
-  output: 'var(--accent, #ec5b2b)',
-  reasoning: 'var(--yellow, #e5c07b)',
-  cacheRead: 'var(--cyan, #56b6c2)',
+  input: 'var(--blue)',
+  output: 'var(--accent)',
+  reasoning: 'var(--yellow)',
+  cacheRead: 'var(--cyan)',
 };
 
 function weekdaySummary(weekday: Distributions['weekday']): string {

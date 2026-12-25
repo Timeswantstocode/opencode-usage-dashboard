@@ -1,82 +1,93 @@
 .tab {
   min-width: 0;
   container-type: inline-size;
-  border: 1px solid var(--line);
-  background: var(--panel);
   color: var(--ink);
   font-family: var(--sans);
 }
 
+/* Header row: segmented group control, short explainer, phone sort --------- */
+
 .header {
-  padding: 20px 20px 18px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
 .explainer {
   margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--sans);
+  font-size: 13px;
   line-height: 1.4;
 }
 
-/* Group-by toggle --------------------------------------------------------- */
-
-.headerRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-}
+/* Group-by segmented control ---------------------------------------------- */
 
 .toggle {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-}
-
-.toggleLabel {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--elem);
 }
 
 .tabButton {
   appearance: none;
-  padding: 2px 0;
+  min-height: 34px;
+  padding: 0 14px;
   border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
-  background: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  line-height: 1.6;
-  text-transform: uppercase;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 }
 
 .tabButton:hover {
-  color: var(--ink-soft);
-}
-
-.tabOn {
   color: var(--ink);
-  border-bottom-color: var(--accent);
 }
 
 .tabButton:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.tabButton.tabOn {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 2px 6px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 /* Phone-only sort control (select + direction); desktop uses sortable headers. */
 .sortControl {
   display: none;
+}
+
+/* Panel card -------------------------------------------------------------- */
+
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
 }
 
 /* Table ------------------------------------------------------------------- */
@@ -90,25 +101,29 @@
 
 .table th,
 .table td {
-  padding: 10px 10px;
-  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
 }
 
 .table th {
   overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0.1em;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
   text-align: left;
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  text-transform: none;
   white-space: nowrap;
 }
 
 .table td {
-  font-size: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.4;
   vertical-align: middle;
 }
 
@@ -120,8 +135,12 @@
   text-align: right;
 }
 
+.row td {
+  transition: background-color var(--dur) var(--ease);
+}
+
 .row:hover td {
-  background: var(--elem);
+  background: color-mix(in srgb, var(--elem) 70%, transparent);
 }
 
 /* Model rows open the drill-down drawer. */
@@ -130,7 +149,12 @@
 }
 
 .clickable:active td {
-  background: var(--line);
+  background: var(--elem);
+}
+
+.clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* Sortable headers -------------------------------------------------------- */
@@ -141,20 +165,20 @@
 
 .sortButton {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: flex-end;
-  gap: 5px;
+  gap: 4px;
   width: 100%;
   min-width: 0;
-  padding: 10px 10px;
+  padding: 10px 12px;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  letter-spacing: inherit;
+  letter-spacing: 0;
   text-align: right;
-  text-transform: inherit;
   cursor: pointer;
+  transition: color var(--dur) var(--ease);
 }
 
 .sortButton > span:first-child {
@@ -168,15 +192,19 @@
 }
 
 .sortButton:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .sortArrow {
   flex: none;
-  color: var(--accent);
-  font-size: 8px;
+  color: var(--faint);
+  font-size: 10px;
   line-height: 1;
+}
+
+.sortArrowOn {
+  color: var(--accent);
 }
 
 /* Cells ------------------------------------------------------------------- */
@@ -184,8 +212,8 @@
 .provider {
   overflow: hidden;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--sans);
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -195,6 +223,7 @@
   color: var(--ink);
   font-family: var(--sans);
   font-size: 14px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -212,8 +241,9 @@
 
 .meteredBar {
   flex: none;
-  width: 2px;
+  width: 3px;
   height: 14px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 
@@ -222,6 +252,7 @@
   color: var(--ink);
   font-family: var(--sans);
   font-size: 14px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -232,8 +263,8 @@
   margin-top: 2px;
   overflow: hidden;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 12px;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -252,32 +283,44 @@
   display: inline-block;
   max-width: 100%;
   overflow: hidden;
-  padding: 1px 6px;
-  border: 1px solid var(--line-strong);
-  color: var(--ink-soft);
-  font-family: var(--mono);
-  font-size: 10px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--elem);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
   line-height: 1.5;
   text-overflow: ellipsis;
-  vertical-align: bottom;
+  vertical-align: middle;
   white-space: nowrap;
 }
 
 .dash {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
+  color: var(--faint);
+  font-family: var(--sans);
+  font-size: 13px;
 }
 
 .num {
   overflow: hidden;
   color: var(--ink-soft);
-  font-family: var(--mono);
-  font-size: 12px;
+  font-family: var(--sans);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.emph {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rate {
+  color: var(--muted);
 }
 
 /* Phone cards ------------------------------------------------------------- */
@@ -288,10 +331,10 @@
 
 .cardsEmpty {
   margin: 0;
-  padding: 20px 12px;
+  padding: 24px 16px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
+  font-family: var(--sans);
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -299,53 +342,58 @@
   display: grid;
   gap: 0;
   min-width: 0;
-  min-height: 64px;
-  padding: 0;
+  padding: 16px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-box);
-  background: var(--elem);
+  border-radius: 16px;
+  background: var(--panel);
   color: var(--ink);
+  transition:
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
 }
 
 .card:has(.cardButton:hover) {
   border-color: var(--line-strong);
 }
 
+.card:has(.cardButton:active) {
+  transform: scale(0.99);
+}
+
 .cardHead {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  padding: 12px 12px 0 14px;
+  padding: 0;
 }
 
 .cardButton {
   appearance: none;
   width: 100%;
-  min-height: 48px;
+  min-height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: 6px;
   background: none;
   color: inherit;
   font: inherit;
-  letter-spacing: inherit;
+  letter-spacing: 0;
   text-align: left;
   cursor: pointer;
 }
 
-.cardButton:active {
-  background: var(--line);
-}
-
 .cardButton:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: -3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .cardBody {
   display: grid;
   gap: 8px;
   min-width: 0;
-  padding: 8px 12px 12px 14px;
+  margin-top: 10px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
 }
 
 .cardTitle {
@@ -357,16 +405,16 @@
 }
 
 .card .meteredBar {
-  width: 3px;
   height: 16px;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .cardName {
   min-width: 0;
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -376,9 +424,9 @@
   margin-left: auto;
   padding-left: 4px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 14px;
-  line-height: 1.3;
+  font-family: var(--sans);
+  font-size: 18px;
+  line-height: 1.1;
 }
 
 .cardMeta {
@@ -389,8 +437,8 @@
   min-width: 0;
   margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--sans);
+  font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -405,10 +453,9 @@
 
 .meteredTag {
   color: var(--accent);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .cardStats {
@@ -417,8 +464,7 @@
   gap: 8px;
   min-width: 0;
   margin: 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+  padding: 0;
 }
 
 .cardStat {
@@ -429,19 +475,19 @@
 
 .cardStat dt {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.3;
-  text-transform: uppercase;
 }
 
 .cardStat dd {
   min-width: 0;
   margin: 0;
   color: var(--ink);
-  font-family: var(--mono);
-  font-size: 13px;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -451,15 +497,15 @@
   min-width: 0;
   margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .cardRate {
-  color: var(--ink-soft);
+  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -475,7 +521,7 @@
 /* Column widths ----------------------------------------------------------- */
 
 .colProvider {
-  width: 11%;
+  width: 10%;
 }
 
 .colProviders {
@@ -516,7 +562,7 @@
 }
 
 .colTokens {
-  width: 6%;
+  width: 7%;
 }
 
 .colShare {
@@ -558,17 +604,9 @@
     display: inline;
   }
 
-  .header {
-    padding: 16px 14px;
-  }
-
   .table th,
   .table td {
     padding: 10px 8px;
-  }
-
-  .table th {
-    letter-spacing: 0.06em;
   }
 
   .sortButton {
@@ -784,20 +822,10 @@
     width: 11%;
   }
 
-  /* Tablets get the same comfortable touch targets as phones. */
-  .toggle {
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-  }
-
+  /* Tablets get comfortable touch targets. */
   .tabButton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     min-height: 40px;
-    padding: 8px 8px;
-    line-height: 1.2;
+    padding: 0 12px;
   }
 }
 
@@ -809,11 +837,7 @@
 
   .sortButton {
     gap: 3px;
-    padding: 10px 4px;
-  }
-
-  .sortArrow {
-    font-size: 7px;
+    padding: 10px 6px;
   }
 
   .modelName {
@@ -829,95 +853,77 @@
 
   .cards {
     display: grid;
-    gap: 8px;
+    gap: 10px;
     padding: 12px;
-  }
-
-  .header {
-    padding: 14px 12px;
   }
 
   .headerRow {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
-  }
-
-  .explainer {
-    font-size: 12px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
+    gap: 10px;
   }
 
   .toggle {
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .toggleLabel {
-    flex-basis: 100%;
-    font-size: 10px;
-  }
-
-  .tabButton {
-    flex: 1 1 auto;
-    min-height: 40px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-control);
-    background: var(--elem);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    line-height: 1.2;
-    text-align: center;
-  }
-
-  .tabButton.tabOn {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--bg);
+    order: 1;
+    display: flex;
+    width: 100%;
   }
 
   .sortControl {
+    order: 2;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
   }
 
+  .explainer {
+    order: 3;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .tabButton {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 14px;
+    text-align: center;
+  }
+
   .sortLabel {
     flex: none;
     color: var(--muted);
-    font-family: var(--mono);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
   }
 
   .sortSelect {
     flex: 1 1 90px;
     min-width: 0;
-    min-height: 40px;
+    min-height: 44px;
     padding: 6px 10px;
     border: 1px solid var(--line);
     border-radius: var(--radius-control);
     background: var(--elem);
     color: var(--ink);
-    font-family: var(--mono);
+    font-family: var(--sans);
     font-size: 16px;
   }
 
   .sortDir {
     flex: 1 1 auto;
-    min-height: 40px;
-    padding: 6px 10px;
+    min-height: 44px;
+    padding: 6px 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius-control);
     background: var(--elem);
     color: var(--ink-soft);
-    font-family: var(--mono);
-    font-size: 11px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
@@ -930,8 +936,20 @@
 
   .sortSelect:focus-visible,
   .sortDir:focus-visible {
-    outline: 1px solid var(--accent);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .row td,
+  .tabButton,
+  .sortButton,
+  .card {
+    transition: none;
+  }
+
+  .card:has(.cardButton:active) {
+    transform: none;
+  }
+}

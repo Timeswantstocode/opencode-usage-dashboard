@@ -4,7 +4,7 @@
 
 *Your OpenCode usage, tokens and cost — on your machine, from your own SQLite.*
 
-<img src="docs/assets/hero.svg" alt="opencode usage dashboard — tokens, cost and sessions from your own SQLite" width="100%" />
+<img src="docs/assets/hero.png" alt="OCD usage dashboard - tokens, cost and sessions from your own SQLite" width="100%" />
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Node: ≥24](https://img.shields.io/badge/node-%E2%89%A524-brightgreen.svg)
@@ -17,7 +17,7 @@
 
 </div>
 
-OpenCode Usage Dashboard is a local, read-only dashboard for [OpenCode](https://opencode.ai). It reads the SQLite database OpenCode already keeps on your machine and turns assistant-message token counts into nine pages of live usage and estimated cost: Overview, Trends, Forecast, Projects, Models, Sessions, Tools, Records, and System.
+OCD (OpenCode Usage Dashboard) is a local, read-only dashboard for [OpenCode](https://opencode.ai). It reads the SQLite database OpenCode already keeps on your machine and turns assistant-message token counts into nine pages of live usage and estimated cost: Overview, Trends, Forecast, Projects, Models, Sessions, Tools, Records, and System.
 
 Everything runs on your machine. The start scripts default to network mode, which also lets devices on your Wi-Fi (such as your phone) reach it; pass `local` to keep it on localhost only. Nothing is uploaded, there is no account and no telemetry, and the source database is never written to. A small sidecar cache keeps the pages fast without touching the original file on every request.
 
@@ -30,7 +30,7 @@ Everything runs on your machine. The start scripts default to network mode, whic
 Paste the block below into OpenCode. The agent finds your database, sets your timezone, installs and builds, researches the prices of the models you actually used, asks you to confirm them, writes `pricing.local.json`, and asks you to verify both totals.
 
 ```text
-You are setting up the OpenCode Usage Dashboard in this repository. Work on
+You are setting up OCD (OpenCode Usage Dashboard) in this repository. Work on
 this machine only and follow the steps in order. Ask a question and wait
 whenever a step says to ask. Never guess a value.
 
@@ -64,8 +64,10 @@ whenever a step says to ask. Never guess a value.
 4. Verify the app. Run `pnpm typecheck`, then `pnpm build`, then `pnpm dev`.
    Open <http://localhost:4321> and load
    <http://localhost:4321/api/stats?range=all>. Confirm `totals.tokens.total`
-   and `totals.messages` are greater than zero. If either is zero, stop and ask
-   before continuing. Fix nothing else.
+   and `totals.messages` are greater than zero, and confirm
+   <http://localhost:4321/api/system> answers. Confirm the Overview renders in
+   both Paper (light) and Stone (dark) using the theme switch in the sidebar.
+   If either total is zero, stop and ask before continuing. Fix nothing else.
 
 5. List the real usage. From the same `/api/stats?range=all` response, read
    `models` (provider, model, variant, tokens, messages) and `providers`.
@@ -116,19 +118,33 @@ Prefer to do it yourself? [Quick start](#quick-start).
 
 ## Screenshots
 
-Captured from the dashboard running on a synthetic demo database — no real usage.
+Captured from the dashboard running on a synthetic demo database - no real usage.
 
-<img src="docs/assets/overview.png" alt="Overview page: live totals, daily tokens and cost, and a 365-day activity calendar" width="100%" />
+<img src="docs/assets/overview.png" alt="Overview page in the Paper theme: live totals, daily chart, hour and weekday patterns, and a 365-day activity calendar" width="100%" />
 
-*Overview: live totals, daily tokens and cost, 365-day activity.*
+*Overview in Paper: live totals, daily chart, hour and weekday patterns, activity calendar.*
+
+<img src="docs/assets/overview-dark.png" alt="The same Overview page in the Stone dark theme" width="100%" />
+
+*The same Overview page in Stone.*
+
+<img src="docs/assets/forecast.png" alt="Forecast page: cumulative actual versus predicted tokens and cost, with projected totals" width="100%" />
+
+*Forecast: cumulative actual versus predicted tokens and cost, with projected totals.*
 
 <img src="docs/assets/records.png" alt="Records page: share card, streaks, and the provider ledger" width="100%" />
 
 *Records: share card, streaks, provider ledger.*
 
-<img src="docs/assets/projects.png" alt="Projects page: per-project cost and a filtered detail view" width="100%" />
+<img src="docs/assets/projects.png" alt="Projects page: per-project tokens, cost and a ranked project table" width="100%" />
 
-*Projects: per-project cost and a filtered detail view.*
+*Projects: per-project cost and token attribution.*
+
+<p align="center">
+  <img src="docs/assets/mobile.png" alt="Overview page in the Paper theme on a phone" width="38%" />
+</p>
+
+*Mobile: Overview in Paper on a phone.*
 
 ## About
 
@@ -141,9 +157,9 @@ Captured from the dashboard running on a synthetic demo database — no real usa
 - Lifetime and per-range totals for tokens, messages, sessions, and estimated cost, with daily trends and a 365-day activity calendar.
 - Token mix across input, output, reasoning, cache read, and cache write, with cache hit rate and estimated savings.
 - Breakdowns by project, provider, model, and tool — including the rate used for each model.
-- Session and trend views: the heaviest sessions, hour-of-week heatmap, period comparisons, rollups, streaks, records, and anomaly flags.
+- Session and trend views: the heaviest sessions, hour-of-day and weekday patterns, period comparisons, rollups, streaks, records, and anomaly flags.
 - Two pricing views (estimated list rates and metered only), local rate overrides, and a share card built from lifetime totals.
-- A Claude-style editorial interface in two themes (Stone and Paper), with keyboard navigation and hover detail on every chart.
+- An Apple-clean interface in two themes, Stone (dark) and Paper (light), with system sans type, one orange accent, keyboard navigation, hover detail on every chart, and reduced-motion support.
 
 ## Quick start
 
@@ -197,7 +213,7 @@ A service worker (`/sw.js`) provides an offline fallback page (`/offline.html`).
 
 | Page | What it shows | Why it matters |
 | --- | --- | --- |
-| **Overview** | Live totals, daily charts, a 365-day calendar, and an hour-of-week heatmap. | See where you stand right now without opening a spreadsheet. |
+| **Overview** | Live totals, daily charts, a 365-day calendar, and by hour of day and by weekday charts. | See where you stand right now without opening a spreadsheet. |
 | **Trends** | Period comparisons, weekly and monthly rollups, anomalies, session-duration distribution, cumulative curves, and generated insights. | Spot a change in pace before it becomes a surprise on the invoice. |
 | **Forecast** | Cumulative actual-vs-predicted token and cost charts (one predicted line: elapsed one-step predictions scaled to today’s forecast, then each future day/hour projected to period end) for today (hourly), this week, this month, this year, or a custom From/To date range — entirely in the past or up to 730 days including today, e.g. a full year. Projected totals with 80% ranges, end-of-period cards, and rolling-origin backtest accuracy. Charts begin at the first recorded day (or hour today); learns from full history and respects the project/provider and rate-card filters; long horizons and cost regime shifts are uncertain. | See where your token use and spend are heading, and how far to trust it. |
 | **Projects** | Tokens, cost, share, sessions, messages, and last use per project; selecting one filters every page. | Find which repository is responsible for the bill. |
@@ -205,15 +221,15 @@ A service worker (`/sw.js`) provides an offline fallback page (`/offline.html`).
 | **Sessions** | The 300 heaviest sessions in the range, with span, messages, cost, project, agent, and a subagent marker. Open one for its own token and tool detail. | Audit the most expensive conversations without reading their transcripts. |
 | **Tools** | Tool-call counts by tool, error rate, and the token volume of the messages that issued them; code output stats for the selected range. | See which tools are noisy, failing, or producing the most code. |
 | **Records** | High-water marks, streaks, peak hours, distributions, the full metric ledger, and the share card. | Find your best days and export a summary worth posting. |
-| **System** | Live host monitor for the machine running the dashboard: CPU usage and temperature, GPU usage/temperature/VRAM/power, RAM usage, host details, and short history charts. Auto-detects NVIDIA, AMD and Intel GPUs on Windows, Linux and macOS, and degrades gracefully when a sensor or GPU is unavailable. | Watch the PC's live stats from your phone or desktop. |
+| **System** | Live host monitor for the machine running the dashboard: CPU usage and temperature, GPU usage/temperature/VRAM/power, RAM usage, host details, and short history charts (about 10 minutes kept in server memory, no disk writes). Auto-detects NVIDIA, AMD and Intel GPUs on Windows, Linux and macOS, and degrades gracefully when a sensor or GPU is unavailable. | Watch the PC's live stats from your phone or desktop. |
 
 Charts and figures carry hover tooltips with the exact numbers. The Records page downloads a **1200×630 PNG share card** and a **1080×1350 (4:5) Instagram card**.
 
 ## Design
 
-The interface follows a **Claude-style editorial layout**: warm parchment and near-black stone surfaces, a single clay accent, serif display type, monospaced tabular figures, generous margins, rounded elevated cards with soft shadows, and no chart junk.
+The app is called **OCD** (OpenCode Usage Dashboard). Its interface is **Apple-inspired and clean**: system sans typography (SF Pro, Segoe UI Variable, or the system UI font), tabular figures, a single orange accent, rounded panels with soft shadows in Paper and stepped surfaces with hairline borders in Stone, and calm motion that respects `prefers-reduced-motion`.
 
-Two themes ship: **Stone** (dark) and **Paper** (warm light), switchable in the sidebar and remembered across pages. The screenshots above show both.
+Two themes ship: **Stone** (dark) and **Paper** (light), switchable in the sidebar and remembered across pages. The screenshots above show both.
 
 ## How it works
 
@@ -226,6 +242,7 @@ OpenCode SQLite (read-only)        sidecar cache              dashboard
 - **No network (one optional setup download).** The app makes no outbound request — no telemetry, analytics, fonts, or CDN. The only exception is accurate CPU temperature: the first setup downloads LibreHardwareMonitor v0.9.6 and the signed PawnIO 2.2.0 installer once from GitHub releases and installs the PawnIO driver locally. `start.cmd` runs that setup automatically when starting a new server; skip it with `start.cmd no-admin` or by declining the UAC prompt.
 - **Live CPU temperature.** The System page reads `.data/cpu-temp.json` when present (written about once a second by the hidden elevated LibreHardwareMonitor helper, which needs the signed PawnIO driver installed automatically by `start.cmd` or manually by `enable-cpu-temp.cmd`); otherwise Windows falls back to the coarse ACPI thermal-zone reading and the page footnote shows the hint. The helper stops itself after 24 hours; the next `start.cmd` run (without `no-admin`) sets it up again, so the UAC prompt can reappear once per reboot / 24-hour helper lifetime. Linux reads hwmon/sysfs; macOS has no CPU temperature source.
 - **2-second live polling.** The browser refreshes `/api/stats` while the tab is visible.
+- **In-memory System history.** The System page keeps about 10 minutes of chart history (240 samples at the 2.5-second poll, about 60 KB) in server memory only. Nothing is written to disk, it resets when the server restarts, and it grows only while the System page is being polled.
 - **4-second first backfill.** The initial scan of a typical history takes about 4 seconds; after that, an incremental rowid cursor reads only new rows.
 
 ## Pricing
@@ -296,4 +313,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and pull requests are welcom
 
 ## License
 
-[MIT](LICENSE) © 2026 OpenCode Usage Dashboard contributors.
+[MIT](LICENSE) © 2026 OCD (OpenCode Usage Dashboard) contributors.

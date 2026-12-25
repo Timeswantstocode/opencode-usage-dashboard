@@ -8,7 +8,7 @@ export function Achievements({ badges }: { badges: Badge[] }) {
     <div className={s.wrap}>
       <div className={s.head}>
         <span className={s.count}>
-          {earned} / {badges.length}
+          {earned} of {badges.length}
         </span>
         <span className={s.caption}>earned</span>
       </div>

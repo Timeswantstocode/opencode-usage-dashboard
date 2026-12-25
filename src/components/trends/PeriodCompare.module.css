@@ -1,126 +1,125 @@
 .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
   min-width: 0;
+  padding: 24px;
+  overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--panel);
+  box-shadow: var(--shadow-card);
 }
 
 .head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 24px;
-  padding: 20px 24px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.eyebrow {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .title {
   margin: 0;
   color: var(--ink);
-  font-family: var(--serif);
-  font-size: 24px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 1.15;
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
 
 .rangeBadge {
   margin-left: auto;
-  padding: 3px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--elem);
   color: var(--ink-soft);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .intro {
-  padding: 16px 24px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .compareTitle {
   margin: 0;
   color: var(--ink);
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 1.2;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
   text-wrap: balance;
 }
 
 .compareDescription {
-  margin: 5px 0 0;
-  color: var(--ink-soft);
-  font-size: 11px;
+  margin: 0;
+  max-width: 65ch;
+  color: var(--muted);
+  font-size: 13px;
   line-height: 1.5;
 }
 
 .row {
-  padding: 16px 24px 20px;
+  min-width: 0;
 }
 
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px 24px;
+  gap: 24px 28px;
 }
 
 .metric {
-  display: grid;
-  align-content: start;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
 }
 
 .metricLabel {
-  margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.3;
-  text-transform: uppercase;
 }
 
 .compare {
-  display: grid;
-  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   min-width: 0;
 }
 
 .current {
-  grid-column: 1;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .value {
   max-width: 100%;
   color: var(--ink);
-  font-family: var(--serif);
-  font-size: 26px;
+  font-family: var(--sans);
+  font-size: 34px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
   line-height: 1.05;
   white-space: nowrap;
   overflow: hidden;
@@ -128,14 +127,16 @@
 }
 
 .delta {
-  padding: 2px 6px;
-  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
   background: var(--elem);
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
   line-height: 1.3;
   white-space: nowrap;
 }
@@ -151,90 +152,33 @@
   color: var(--muted);
 }
 
-.vsMark {
-  grid-column: 2;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
 .previous {
-  grid-column: 3;
-  min-width: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.4;
 }
 
-@media (max-width: 900px) {
-  .metrics {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
+.vsMark {
+  color: var(--faint);
 }
 
 @media (max-width: 760px) {
-  .head {
+  .panel {
+    gap: 16px;
     padding: 16px;
   }
 
-  .rangeBadge {
-    font-size: 10px;
-    letter-spacing: 0.06em;
-  }
-
-  .intro {
-    padding: 14px 16px 0;
-  }
-
-  .row {
-    padding: 14px 16px 18px;
-  }
-
-  .title {
-    font-size: 21px;
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
 
   .compareTitle {
-    font-size: 20px;
-  }
-
-  .compareDescription {
-    font-size: 12px;
-  }
-
-  .compare {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 4px;
-  }
-
-  .current {
-    grid-column: auto;
-  }
-
-  .vsMark {
-    display: none;
-  }
-
-  .previous {
-    grid-column: auto;
-    overflow: visible;
-    font-size: 11px;
-    text-overflow: clip;
-    white-space: normal;
+    font-size: 15px;
   }
 
   .value {
-    font-size: 24px;
+    font-size: 30px;
   }
 }

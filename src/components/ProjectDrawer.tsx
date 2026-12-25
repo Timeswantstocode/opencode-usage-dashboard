@@ -217,7 +217,7 @@ export function ProjectDrawer({ project, card, from, to, onFilter, onClose }: Pr
 
           {status === 'error' ? (
             <p className={styles.error} role="status">
-              Project detail unavailable. The API did not answer for this project.
+              Project detail unavailable.
             </p>
           ) : null}
 
@@ -310,7 +310,7 @@ export function ProjectDrawer({ project, card, from, to, onFilter, onClose }: Pr
                             <td className={styles.num} data-tip={`${formatNumber(model.tokens.total)} tokens`}>
                               {formatTokens(model.tokens.total)}
                             </td>
-                            <td className={styles.num} data-tip={formatUsdExact(model.cost)}>
+                            <td className={`${styles.num} ${styles.cost}`} data-tip={formatUsdExact(model.cost)}>
                               {formatCost(model.cost)}
                             </td>
                           </tr>
@@ -348,7 +348,7 @@ export function ProjectDrawer({ project, card, from, to, onFilter, onClose }: Pr
                             <td className={styles.num} data-tip={`${formatNumber(session.tokens)} tokens`}>
                               {formatTokens(session.tokens)}
                             </td>
-                            <td className={styles.num} data-tip={formatUsdExact(session.cost)}>
+                            <td className={`${styles.num} ${styles.cost}`} data-tip={formatUsdExact(session.cost)}>
                               {formatCost(session.cost)}
                             </td>
                           </tr>

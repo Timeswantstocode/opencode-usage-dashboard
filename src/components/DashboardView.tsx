@@ -23,15 +23,15 @@ import type { CardId, RangeKey, StatsResponse } from '@/lib/types';
 import { useStats } from '@/lib/useStats';
 
 const PAGE_META: Record<SectionId, { title: string; subtitle: string }> = {
-  overview: { title: 'Overview', subtitle: 'Every local session' },
-  trends: { title: 'Trends', subtitle: 'Pace, outliers and period deltas' },
-  forecast: { title: 'Forecast', subtitle: 'Projected tokens and cost, backtested' },
-  projects: { title: 'Projects', subtitle: 'Token attribution' },
-  models: { title: 'Models', subtitle: 'Providers and rate cards' },
-  sessions: { title: 'Sessions', subtitle: 'Most expensive conversations' },
-  tools: { title: 'Tools', subtitle: 'Tool calls and code output' },
-  records: { title: 'Records', subtitle: 'Records, distributions and dashboard' },
-  system: { title: 'System', subtitle: 'Live CPU, GPU, memory and thermals' },
+  overview: { title: 'Overview', subtitle: 'All local usage' },
+  trends: { title: 'Trends', subtitle: 'Pace and periods' },
+  forecast: { title: 'Forecast', subtitle: 'Projected finish' },
+  projects: { title: 'Projects', subtitle: 'By project' },
+  models: { title: 'Models', subtitle: 'By model' },
+  sessions: { title: 'Sessions', subtitle: 'Heaviest first' },
+  tools: { title: 'Tools', subtitle: 'Calls and code' },
+  records: { title: 'Records', subtitle: 'Highlights' },
+  system: { title: 'System', subtitle: 'This machine' },
 };
 
 /**
@@ -327,13 +327,11 @@ export function DashboardView({ section }: { section: SectionId }) {
       ) : data === null ? (
         status === 'error' ? (
           <section className="error" role="alert">
-            <p className="eyebrow">data unavailable</p>
-            <p>
-              The stats API did not answer. The dashboard keeps retrying in the background; you can also retry now.
-            </p>
+            <h2 className="error-title">Data unavailable</h2>
+            <p>The stats API did not answer. Retrying in the background.</p>
             <p>
               <button type="button" className="button" onClick={refresh}>
-                Retry now
+                Retry
               </button>
             </p>
           </section>

@@ -58,7 +58,7 @@ export function ShareCard({ share, text }: { share: ShareSnapshot; text: string 
   }
 
   async function shareStats(): Promise<void> {
-    const payload = { title: `opencode — ${share.footer}`, text };
+    const payload = { title: `OCD - ${share.footer}`, text };
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share(payload);
@@ -83,10 +83,8 @@ export function ShareCard({ share, text }: { share: ShareSnapshot; text: string 
     <div className={s.wrap}>
       <section className={s.card} aria-label={label}>
         <div className={s.top}>
-          <span className={s.wordmark}>
-            opencode<span className={s.mark}>.</span>
-          </span>
-          <span className={s.kicker}>Usage dashboard / {share.year || '—'}</span>
+          <span className={s.wordmark}>OCD</span>
+          <span className={s.kicker}>Usage dashboard / {share.year || '-'}</span>
         </div>
 
         <div className={s.heroes}>

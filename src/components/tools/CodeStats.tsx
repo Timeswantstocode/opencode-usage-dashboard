@@ -6,11 +6,11 @@ import type { RangeKey, StatsRange } from '@/lib/types';
 import s from './CodeStats.module.css';
 
 const RANGE_LABELS: Record<RangeKey, string> = {
-  today: 'TODAY',
-  '7d': 'LAST 7 DAYS',
-  '30d': 'LAST 30 DAYS',
-  '90d': 'LAST 90 DAYS',
-  all: 'ALL TIME',
+  today: 'Today',
+  '7d': 'Last 7 days',
+  '30d': 'Last 30 days',
+  '90d': 'Last 90 days',
+  all: 'All time',
 };
 
 const decimal = new Intl.NumberFormat('en-US', {
@@ -30,21 +30,21 @@ type CodeStatsProps = {
   rangeWindow?: StatsRange;
 };
 
-/** Code output: four figures in the display serif, then the derived ratios. */
+/** Code output: four tiles, then the derived ratios. */
 export function CodeStats({ code, range, rangeWindow }: CodeStatsProps) {
   const lines = code.additions + code.deletions;
   const perSession = lines / Math.max(1, code.sessionsWithDiff);
   const avgNet = code.sessionsWithDiff > 0 ? code.net / code.sessionsWithDiff : null;
   const windowTip = rangeWindow
-    ? `${formatDay(localDayKey(Date.parse(rangeWindow.from)))} – ${formatDay(
+    ? `${formatDay(localDayKey(Date.parse(rangeWindow.from)))} - ${formatDay(
         localDayKey(Date.parse(rangeWindow.to)),
       )} · ${formatNumber(rangeWindow.days)} days`
     : undefined;
   const rangeLabel =
     range === 'custom'
       ? rangeWindow
-        ? `CUSTOM · ${formatWindow(rangeWindow.from, rangeWindow.to)}`
-        : 'CUSTOM'
+        ? `Custom · ${formatWindow(rangeWindow.from, rangeWindow.to)}`
+        : 'Custom'
       : RANGE_LABELS[range];
 
   const cells = [
@@ -78,7 +78,7 @@ export function CodeStats({ code, range, rangeWindow }: CodeStatsProps) {
     <section className={s.panel} aria-label="Code output">
       <header className={s.head}>
         <div className={s.headText}>
-          <p className={s.eyebrow}>Code output</p>
+          <h2 className={s.title}>Code output</h2>
           <p
             className={s.subtitle}
             tabIndex={windowTip ? 0 : undefined}
@@ -116,7 +116,7 @@ export function CodeStats({ code, range, rangeWindow }: CodeStatsProps) {
             </p>
             <p className={s.ratio}>
               <span className={s.footerLabel}>avg net per session</span>
-              <span className={s.ratioValue}>{avgNet === null ? '—' : signed(avgNet)}</span>
+              <span className={s.ratioValue}>{avgNet === null ? '-' : signed(avgNet)}</span>
             </p>
             {code.largest ? (
               <p className={s.largest}>

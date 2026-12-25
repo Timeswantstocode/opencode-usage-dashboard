@@ -14,7 +14,7 @@ function ago(seconds: number): string {
 }
 
 /**
- * Poll health indicator: a 6px accent square while messages are recent, a
+ * Poll health indicator: a 7px accent dot while messages are recent, a
  * yellow "idle" state after 60s without one, and red "reconnecting" when the
  * API is failing (the hook keeps retrying with backoff).
  */
@@ -32,7 +32,7 @@ export function LiveBadge({ live, status }: { live: LiveStats | null; status: St
 
   const tone = status === 'error' ? 'error' : live === null ? 'muted' : idle ? 'idle' : 'live';
   const label =
-    status === 'error' ? 'reconnecting' : live === null ? 'connecting' : idle ? 'idle' : 'Live';
+    status === 'error' ? 'Reconnecting' : live === null ? 'Connecting' : idle ? 'Idle' : 'Live';
   const lag = status === 'error' || live === null || idle ? null : '2s';
   const spoken = status === 'error' ? 'Reconnecting' : live === null ? 'Connecting' : idle ? 'Idle' : 'Live';
   const tip = live && live.lagSeconds !== null ? `Last message ${ago(live.lagSeconds)}` : null;
