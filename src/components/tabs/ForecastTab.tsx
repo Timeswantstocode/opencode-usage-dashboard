@@ -22,7 +22,6 @@ import { ForecastChart, type ForecastChartPoint } from '@/components/charts/Fore
 import s from './ForecastTab.module.css';
 
 const DAY_MS = 86_400_000;
-const MIN_HORIZON = 1;
 const MAX_HORIZON = 730;
 const BACKTEST_HORIZONS = [1, 7, 30] as const;
 const EMPTY_TODAY_HOURLY: TodayHourPoint[] = [];
@@ -119,10 +118,6 @@ function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
 }
 
-function clampHorizon(n: number): number {
-  return clamp(n, MIN_HORIZON, MAX_HORIZON);
-}
-
 /** A real `YYYY-MM-DD` calendar day (UTC round trip, same check as the range picker). */
 function isValidDayKey(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -143,6 +138,33 @@ function titleCase(value: string): string {
 
 function finiteNonNeg(value: number | null | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+/**
+ * Cheap content fingerprint of completed daily rows (all except today's partial
+ * row) so heavy model work only reruns when completed history actually changes.
+ */
+function completedHistoryKey(rows: ReadonlyArray<DailyPoint>): string {
+  let sumTokens = 0;
+  let sumCost4 = 0;
+  let mix = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
+    const tokens = finiteNonNeg(row.tokens);
+    const cost = finiteNonNeg(row.cost);
+    sumTokens += tokens;
+    sumCost4 += Math.round(cost * 10000);
+    const dayDigits = Number(row.date.replace(/-/g, '')) || 0;
+    mix =
+      (Math.imul(mix, 31) +
+        (Math.trunc(tokens) % 1_000_003) +
+        Math.round(cost * 1_000_000) +
+        (dayDigits % 1_000_003)) |
+      0;
+  }
+  const first = rows.length > 0 ? rows[0].date : '';
+  const last = rows.length > 0 ? rows[rows.length - 1].date : '';
+  return `${rows.length}|${first}|${last}|${sumTokens}|${sumCost4}|${mix}`;
 }
 
 function metricValue(row: { tokens: number; cost: number }, metric: ForecastMetric): number {
@@ -440,11 +462,13 @@ function buildHourlySeries(args: {
   hourly: ReadonlyArray<HourlyProfilePoint>;
   todayHourly: ReadonlyArray<TodayHourPoint>;
   currentHour: number;
+  nowMinutes: number;
   startHour: number;
   tickIndices: number[];
   projectedTotal: number;
 }): ChartSeries {
-  const { metric, fc, todayKey, hourly, todayHourly, currentHour, startHour, tickIndices, projectedTotal } = args;
+  const { metric, fc, todayKey, hourly, todayHourly, currentHour, nowMinutes, startHour, tickIndices, projectedTotal } =
+    args;
   const todayProjected = Math.max(0, finiteNonNeg(fc.todayProjected));
   const todayActual = Math.max(0, finiteNonNeg(fc.todayActual));
   const shares = hourProfile(hourly, dowOf(todayKey), metric);
@@ -486,8 +510,16 @@ function buildHourlySeries(args: {
     runningActual += actualHour[h];
     actualAt[h] = runningActual;
   }
-  const expectedCumNow = clamp(todayProjected * displayCum[currentHour], 0, todayProjected);
-  const forecastCumAtNow = currentHour === 23 ? todayProjected : expectedCumNow;
+  // Include the elapsed fraction of the current hour in the expected cumulative
+  // total by now, so "Predicted by now" reflects the current fractional hour.
+  const hourFrac = clamp((nowMinutes % 60) / 60, 0, 1);
+  const expectedShareNow = clamp(
+    (displayCum[currentHour - 1] ?? 0) + displayShare[currentHour] * hourFrac,
+    0,
+    1,
+  );
+  const forecastCumAtNow =
+    currentHour === 23 ? todayProjected : clamp(todayProjected * expectedShareNow, 0, todayProjected);
   const remainingAfterNow = Math.max(0, todayProjected - forecastCumAtNow);
 
   // Remaining forecast spreads over future hours using shares normalized over currentHour+1..23.
@@ -647,6 +679,15 @@ function buildDailySeries(args: {
       projectedDelta = todayProjected;
       forecastCum = beforeToday + todayProjected;
       forecastCumVal = forecastCum;
+      // Today's own one-step prediction (fit on completed history only) joins
+      // the elapsed backtest path so anchoring lands on today, not yesterday.
+      const predictedToday = histPredByDate.get(todayKey);
+      const todayOneStep =
+        predictedToday !== null && predictedToday !== undefined ? predictedToday : delta;
+      backtestDelta = todayOneStep;
+      backtestCum += todayOneStep;
+      backtestStarted = true;
+      backtestCumVal = backtestCum;
     } else {
       const k = Math.round((toTs(date) - toTs(todayKey)) / DAY_MS);
       const fcDay = fc.daily[k] ?? fcByDate.get(date);
@@ -723,8 +764,8 @@ const CONF_CLASS: Record<ForecastConfidence, string> = {
 /**
  * Forecast: cumulative actual-vs-predicted tokens and cost for the current day
  * (hourly), week, month, year, or a custom From/To date range (past-only or up
- * to 730 days ahead), with 80% ranges, end-of-period cards, and rolling-origin
- * backtest accuracy.
+ * to 730 days including today), with 80% ranges, end-of-period cards, and
+ * rolling-origin backtest accuracy.
  */
 export function ForecastTab({ data }: { data: StatsResponse }) {
   const [horizonKey, setHorizonKey] = useState<HorizonKey>('month');
@@ -741,9 +782,12 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
   const todayKey = daily.length > 0 ? daily[daily.length - 1].date : '';
   const hasDay = todayKey !== '';
   const firstHistoryDate = daily.length > 0 ? daily[0].date : todayKey;
-  // Full calendar-year ranges are allowed even when history starts mid-year;
-  // the chart still begins at the first recorded day.
-  const minDate = hasDay ? `${firstHistoryDate.slice(0, 4)}-01-01` : '';
+  // Full calendar-year ranges are allowed when history starts mid-year (the
+  // chart still begins at the first recorded day), but never before the model's
+  // 731-day window (today - 730 .. today).
+  const historyYearStart = hasDay ? `${firstHistoryDate.slice(0, 4)}-01-01` : '';
+  const modelWindowStart = hasDay ? addDays(todayKey, -730) : '';
+  const minDate = hasDay ? (historyYearStart > modelWindowStart ? historyYearStart : modelWindowStart) : '';
   const maxFrom = todayKey;
   const maxTo = hasDay ? addDays(todayKey, 729) : '';
   const defaultFrom = hasDay ? addDays(todayKey, -29) : '';
@@ -761,36 +805,47 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
     horizonKey === 'custom' && hasDay && !customComplete ? daysInclusive(todayKey, customEnd) : 0;
 
   const hasUsage = useMemo(() => daily.some((row) => row.tokens > 0 || row.cost > 0), [daily]);
-  const backtest = useMemo(() => backtestSummary(daily), [daily]);
+  // Completed rows exclude today's partial row. The content key keeps heavy
+  // model work stable across polls that only change today's partial numbers.
+  const completedKey = useMemo(
+    () => completedHistoryKey(daily.length > 0 ? daily.slice(0, -1) : []),
+    [daily],
+  );
+  const completed = daily.length > 0 ? daily.slice(0, -1) : [];
+  const backtest = useMemo(() => backtestSummary(completed), [completedKey]);
   const now = useMemo(
     () => serverLocalNow(rangeFrom, firstRangeDay, generatedAt),
     [rangeFrom, firstRangeDay, generatedAt],
   );
-  const histTok = useMemo(() => historicalPredictions(daily, 'tokens'), [daily]);
-  const histCost = useMemo(() => historicalPredictions(daily, 'cost'), [daily]);
+  const timeBucket = Math.floor(now.minutes / 5);
+  // One-step predictions for every completed day plus today's row, which is a
+  // zero placeholder so its prediction fits only on completed history.
+  const histTok = useMemo(
+    () =>
+      todayKey
+        ? historicalPredictions([...completed, { date: todayKey, tokens: 0, cost: 0 }], 'tokens')
+        : [],
+    [completedKey, todayKey],
+  );
+  const histCost = useMemo(
+    () =>
+      todayKey
+        ? historicalPredictions([...completed, { date: todayKey, tokens: 0, cost: 0 }], 'cost')
+        : [],
+    [completedKey, todayKey],
+  );
 
   const spans = useMemo(() => (todayKey ? buildPeriodSpans(todayKey) : null), [todayKey]);
-  // Always cover every finish-the-period card (year runs to Dec 31, and in late
-  // December the week card can spill into January) and any future custom range.
-  const maxHorizon = clampHorizon(
-    spans
-      ? Math.max(
-          spans.week.remaining,
-          spans.month.remaining,
-          spans.year.remaining,
-          customRemaining,
-          1,
-        )
-      : 1,
-  );
-
+  // Fixed 730-day horizon covers every calendar period and custom range end
+  // (custom To is capped at today + 729). The nowcast refreshes per 5-minute
+  // bucket or when completed history changes, not on every 2s poll.
   const tokenFc = useMemo(
-    () => forecastUsage(daily, { metric: 'tokens', horizon: maxHorizon, hourly, now }),
-    [daily, hourly, now, maxHorizon],
+    () => forecastUsage(daily, { metric: 'tokens', horizon: MAX_HORIZON, hourly, now }),
+    [completedKey, timeBucket],
   );
   const costFc = useMemo(
-    () => forecastUsage(daily, { metric: 'cost', horizon: maxHorizon, hourly, now }),
-    [daily, hourly, now, maxHorizon],
+    () => forecastUsage(daily, { metric: 'cost', horizon: MAX_HORIZON, hourly, now }),
+    [completedKey, timeBucket],
   );
 
   const chartData = useMemo<ChartData | null>(() => {
@@ -820,6 +875,7 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
         hourly,
         todayHourly,
         currentHour,
+        nowMinutes: now.minutes,
         startHour,
         tickIndices,
         projectedTotal: stat.projectedTok,
@@ -831,6 +887,7 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
         hourly,
         todayHourly,
         currentHour,
+        nowMinutes: now.minutes,
         startHour,
         tickIndices,
         projectedTotal: stat.projectedCost,
@@ -1214,7 +1271,7 @@ export function ForecastTab({ data }: { data: StatsResponse }) {
               <dd className={s.methodText}>
                 Charts accumulate actual and predicted usage across the selected period (hourly for Today). The
                 predicted line combines elapsed one-step predictions, scaled to today’s forecast, with the forecast to
-                period end; a custom range can be entirely in the past or extend up to 730 days ahead. True accuracy is
+                period end; a custom range can be entirely in the past or extend up to 730 days including today. True accuracy is
                 in the backtest table. 80% ranges come from empirical rolling-origin errors and widen with horizon;
                 beyond 30 days they are extrapolated.
               </dd>

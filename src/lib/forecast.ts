@@ -1041,8 +1041,9 @@ export function forecastUsage(daily: ReadonlyArray<ForecastInputPoint>, options:
   const dailyOut = core.daily.map((p, i) =>
     i === 0 ? shiftForecastPoint(p, delta, todayActual, todayProjected) : p
   );
+  // Cumulative rows include usage already observed today, so floor their lower bounds at todayActual.
   const cumulativeOut = core.cumulative.map((p, i) =>
-    shiftForecastPoint(p, delta, i === 0 ? todayActual : 0, i === 0 ? todayProjected : undefined)
+    shiftForecastPoint(p, delta, todayActual, i === 0 ? todayProjected : undefined)
   );
   const last = cumulativeOut[cumulativeOut.length - 1];
   const totals: ForecastTotals = last

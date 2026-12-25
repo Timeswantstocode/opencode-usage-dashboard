@@ -724,4 +724,50 @@ function assertUsage(usage, input, metric, horizon, label) {
   pass('hourProfile -> normalized shares, dow/all-dow/uniform fallbacks, invalid rows ignored');
 }
 
+// ---------------------------------------------------------------- forecastUsage cumulative floor
+
+{
+  // Volatile 150M/0/10M cycle with a small partial today: the EOD nowcast lands
+  // below today's baseline, shifting cumulative bands down. Cumulative lower
+  // bounds (and daily[0]) must never fall below what was already observed today.
+  const cycle = [150_000_000, 0, 10_000_000];
+  const costCycle = [15, 0, 1];
+  const n = 75;
+  const rows = [];
+  for (let i = 0; i < n - 1; i++) {
+    rows.push({ date: addDays('2026-12-24', -(n - 1 - i)), tokens: cycle[i % 3], cost: costCycle[i % 3] });
+  }
+  rows.push({ date: '2026-12-24', tokens: 1_000_000, cost: 0.5 });
+  const hourly = uniformHourly(0);
+  const now = { dow: 0, minutes: 12 * 60 };
+  for (const metric of ['tokens', 'cost']) {
+    const todayActual = rows[rows.length - 1][metric];
+    assert.ok(todayActual > 0, `floor ${metric}: partial today actual is positive`);
+    for (const horizon of [1, 7, 30]) {
+      const label = `floor-${metric}-h${horizon}`;
+      const usage = forecastUsage(rows, { metric, horizon, hourly, now });
+      assertUsage(usage, rows, metric, horizon, label);
+      assert.ok(usage.daily[0].lo80 >= todayActual, `${label}: daily[0].lo80 >= todayActual`);
+      assert.ok(usage.daily[0].lo50 >= todayActual, `${label}: daily[0].lo50 >= todayActual`);
+      for (let i = 0; i < usage.horizon; i++) {
+        assertBand(usage.daily[i], `${label} daily[${i}]`);
+        assertBand(usage.cumulative[i], `${label} cumulative[${i}]`);
+        assert.ok(usage.cumulative[i].lo80 >= todayActual, `${label}: cumulative[${i}].lo80 >= todayActual`);
+        assert.ok(usage.cumulative[i].lo50 >= todayActual, `${label}: cumulative[${i}].lo50 >= todayActual`);
+      }
+      assert.ok(usage.totals.lo80 >= todayActual, `${label}: totals.lo80 >= todayActual`);
+      assert.ok(usage.totals.lo50 >= todayActual, `${label}: totals.lo50 >= todayActual`);
+      assertBand(usage.totals, `${label} totals`);
+
+      const noProfile = forecastUsage(rows, { metric, horizon });
+      assertUsage(noProfile, rows, metric, horizon, `${label}-no-profile`);
+      for (let i = 0; i < noProfile.horizon; i++) {
+        assert.ok(noProfile.cumulative[i].lo80 >= todayActual, `${label}-no-profile: cumulative[${i}].lo80 >= todayActual`);
+        assert.ok(noProfile.cumulative[i].lo50 >= todayActual, `${label}-no-profile: cumulative[${i}].lo50 >= todayActual`);
+      }
+    }
+  }
+  pass('forecastUsage cumulative lower bounds floored at todayActual on volatile partial day');
+}
+
 console.log(`forecast: ${checks} checks passed`);
