@@ -320,6 +320,43 @@
   height: 480px;
 }
 
+/* Forecast ---------------------------------------------------------------- */
+
+.pillRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pill {
+  display: block;
+  width: 64px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--elem);
+}
+
+.forecastKpis,
+.forecastPeriods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  min-width: 0;
+  background: var(--line);
+}
+
+.forecastKpi,
+.forecastPeriod {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px 18px;
+  background: var(--panel);
+}
+
 /* Projects ---------------------------------------------------------------- */
 
 .pageHead {
@@ -718,6 +755,11 @@
     gap: 16px;
   }
 
+  .forecastKpis,
+  .forecastPeriods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .recordsRoot {
     gap: 38px;
   }
@@ -1047,6 +1089,17 @@
   .rangeBar {
     height: 34px;
     padding: 0 12px;
+  }
+
+  .pillRow {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  .forecastKpi,
+  .forecastPeriod {
+    gap: 6px;
+    padding: 12px;
   }
 
   .compareRow {

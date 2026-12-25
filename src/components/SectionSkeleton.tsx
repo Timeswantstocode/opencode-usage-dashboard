@@ -390,6 +390,61 @@ function RecordsSkeleton() {
   );
 }
 
+function ForecastSkeleton() {
+  return (
+    <>
+      <div className={s.panel}>
+        <div className={s.titleHead}>
+          <span className={s.titleLines}>
+            <Bar height={10} width={120} />
+            <Bar height={24} width={248} />
+            <Bar height={8} width={280} />
+          </span>
+          <Bar height={8} width={148} />
+        </div>
+        <div className={s.pillRow}>
+          {Array.from({ length: 5 }, (_, pill) => (
+            <span className={s.pill} key={pill} />
+          ))}
+        </div>
+        <div className={s.forecastKpis}>
+          {Array.from({ length: 4 }, (_, cell) => (
+            <div className={s.forecastKpi} key={cell}>
+              <Bar height={9} width="56%" />
+              <Bar height={26} width="70%" />
+              <Bar height={8} width="62%" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={s.duo}>
+        <ChartPanel small />
+        <ChartPanel small />
+      </div>
+
+      <div className={s.panel}>
+        <div className={s.titleHead}>
+          <span className={s.titleLines}>
+            <Bar height={10} width={132} />
+            <Bar height={8} width={216} />
+          </span>
+          <Bar height={10} width={96} />
+        </div>
+        <div className={s.forecastPeriods}>
+          {Array.from({ length: 4 }, (_, cell) => (
+            <div className={s.forecastPeriod} key={cell}>
+              <Bar height={9} width="48%" />
+              <Bar height={18} width="62%" />
+              <Bar height={8} width="72%" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
 /** Section-shaped first-load placeholder: no text, only panel and element blocks. */
 export function SectionSkeleton({ section }: { section: SectionId }) {
   const records = section === 'records';
@@ -403,6 +458,7 @@ export function SectionSkeleton({ section }: { section: SectionId }) {
     >
       {section === 'overview' ? <OverviewSkeleton /> : null}
       {section === 'trends' ? <TrendsSkeleton /> : null}
+      {section === 'forecast' ? <ForecastSkeleton /> : null}
       {section === 'projects' ? <ProjectsSkeleton /> : null}
       {section === 'models' ? <ModelsSkeleton /> : null}
       {section === 'sessions' ? <SessionsSkeleton /> : null}

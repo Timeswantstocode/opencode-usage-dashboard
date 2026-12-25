@@ -10,6 +10,7 @@ import { SectionSkeleton } from '@/components/SectionSkeleton';
 import { SECTIONS, Shell } from '@/components/Shell';
 import type { SectionId, Theme } from '@/components/Shell';
 import { FlexTab } from '@/components/tabs/FlexTab';
+import { ForecastTab } from '@/components/tabs/ForecastTab';
 import { ModelsTab } from '@/components/tabs/ModelsTab';
 import { OverviewTab } from '@/components/tabs/OverviewTab';
 import { ProjectsTab } from '@/components/tabs/ProjectsTab';
@@ -24,6 +25,7 @@ import { useStats } from '@/lib/useStats';
 const PAGE_META: Record<SectionId, { title: string; subtitle: string }> = {
   overview: { title: 'Overview', subtitle: 'Every local session' },
   trends: { title: 'Trends', subtitle: 'Pace, outliers and period deltas' },
+  forecast: { title: 'Forecast', subtitle: 'Projected tokens and cost, backtested' },
   projects: { title: 'Projects', subtitle: 'Token attribution' },
   models: { title: 'Models', subtitle: 'Providers and rate cards' },
   sessions: { title: 'Sessions', subtitle: 'Most expensive conversations' },
@@ -125,6 +127,8 @@ function TabBody({ section, data, project, range, custom, onSelectProject }: Tab
       return <OverviewTab data={data} />;
     case 'trends':
       return <TrendsTab data={data} />;
+    case 'forecast':
+      return <ForecastTab data={data} />;
     case 'projects':
       return <ProjectsTab data={data} activeProject={project} onSelectProject={onSelectProject} />;
     case 'models':
@@ -252,9 +256,10 @@ export function DashboardView({ section }: { section: SectionId }) {
 
   const heading = PAGE_META[section];
   const projectName = data?.projects.find((item) => item.slug === project)?.name ?? project;
-  // System polls its own endpoint; stats keep loading in the background for
-  // the other tabs, but the shared range/card/provider controls do not apply.
+  // System polls its own endpoint and shows no stats controls. Forecast reads
+  // /api/stats but ignores the selected range, so only its range tabs hide.
   const isSystem = section === 'system';
+  const showRange = !isSystem && section !== 'forecast';
 
   return (
     <Shell
@@ -266,15 +271,17 @@ export function DashboardView({ section }: { section: SectionId }) {
       controls={
         isSystem ? null : (
           <>
-            <RangeTabs
-              value={custom ? 'custom' : range}
-              onChange={selectRange}
-              onCustom={applyCustom}
-              customFrom={custom?.from}
-              customTo={custom?.to}
-              minDate={minDate}
-              maxDate={maxDate}
-            />
+            {showRange ? (
+              <RangeTabs
+                value={custom ? 'custom' : range}
+                onChange={selectRange}
+                onCustom={applyCustom}
+                customFrom={custom?.from}
+                customTo={custom?.to}
+                minDate={minDate}
+                maxDate={maxDate}
+              />
+            ) : null}
             <RateCardSelect value={card} onChange={setCard} cards={data?.rateCards} />
             <ProviderSelect
               value={provider}

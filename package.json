@@ -21,7 +21,8 @@
     "start": "next start -p 4321",
     "typecheck": "tsc --noEmit",
     "backfill": "node scripts/backfill.mjs",
-    "check:privacy": "node scripts/check-personal.mjs"
+    "check:privacy": "node scripts/check-personal.mjs",
+    "check:forecast": "node scripts/check-forecast.mjs"
   },
   "dependencies": {
     "next": "16.5.1",

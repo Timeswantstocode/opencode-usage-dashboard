@@ -17,7 +17,7 @@
 
 </div>
 
-OpenCode Usage Dashboard is a local, read-only dashboard for [OpenCode](https://opencode.ai). It reads the SQLite database OpenCode already keeps on your machine and turns assistant-message token counts into eight pages of live usage and estimated cost: Overview, Trends, Projects, Models, Sessions, Tools, Records, and System.
+OpenCode Usage Dashboard is a local, read-only dashboard for [OpenCode](https://opencode.ai). It reads the SQLite database OpenCode already keeps on your machine and turns assistant-message token counts into nine pages of live usage and estimated cost: Overview, Trends, Forecast, Projects, Models, Sessions, Tools, Records, and System.
 
 Everything runs on your machine. The start scripts default to network mode, which also lets devices on your Wi-Fi (such as your phone) reach it; pass `local` to keep it on localhost only. Nothing is uploaded, there is no account and no telemetry, and the source database is never written to. A small sidecar cache keeps the pages fast without touching the original file on every request.
 
@@ -199,6 +199,7 @@ A service worker (`/sw.js`) provides an offline fallback page (`/offline.html`).
 | --- | --- | --- |
 | **Overview** | Live totals, daily charts, a 365-day calendar, and an hour-of-week heatmap. | See where you stand right now without opening a spreadsheet. |
 | **Trends** | Period comparisons, weekly and monthly rollups, anomalies, session-duration distribution, cumulative curves, and generated insights. | Spot a change in pace before it becomes a surprise on the invoice. |
+| **Forecast** | Cumulative actual-vs-predicted token and cost charts (one predicted line: elapsed one-step predictions scaled to today’s forecast, then each future day/hour projected to period end) for today (hourly), this week, this month, this year, or a custom From/To date range — entirely in the past or up to 730 days ahead, e.g. a full year. Projected totals with 80% ranges, end-of-period cards, and rolling-origin backtest accuracy. Charts begin at the first recorded day (or hour today); learns from full history and respects the project/provider and rate-card filters; long horizons and cost regime shifts are uncertain. | See where your token use and spend are heading, and how far to trust it. |
 | **Projects** | Tokens, cost, share, sessions, messages, and last use per project; selecting one filters every page. | Find which repository is responsible for the bill. |
 | **Models** | Provider, model, and variant breakdown with token mix, messages, rate used, and cost. | Compare models on real usage, not list prices. |
 | **Sessions** | The 300 heaviest sessions in the range, with span, messages, cost, project, agent, and a subagent marker. Open one for its own token and tool detail. | Audit the most expensive conversations without reading their transcripts. |

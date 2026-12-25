@@ -280,6 +280,9 @@ export function aggregate(input: AggregateInput): Aggregate {
     (row.input * rate.input + (row.output + row.reasoning) * rate.output + row.cache_read * rate.cacheRead) / 1e6;
 
   const dayAgg = new Map<number, DayAgg>();
+  // Today's actual usage per local hour (0..23), filtered only by project and
+  // provider and priced with the active card; range-independent like `series`.
+  const todayHourly = Array.from({ length: 24 }, (_, hour) => ({ hour, tokens: 0, cost: 0 }));
   // A short range still charts the whole history, so its hourly buckets need a
   // second map. When the range already starts at the first message
   // (`range=all`) the range map *is* the history map: do not pay twice.
@@ -386,6 +389,12 @@ export function aggregate(input: AggregateInput): Aggregate {
     day.tokens += tokens;
     day.cost += cost;
     day.sessions.add(row.session_id);
+
+    if (row.ts >= todayStart && row.ts < todayStart + DAY_MS) {
+      const hourBucket = todayHourly[localHour(row.ts)];
+      hourBucket.tokens += tokens;
+      hourBucket.cost += cost;
+    }
 
     if (row.ts > lastMessageAt) lastMessageAt = row.ts;
     if (row.ts >= last24Start) last24Tokens += tokens;
@@ -565,6 +574,11 @@ export function aggregate(input: AggregateInput): Aggregate {
       // Same buckets as `daily`, but always from the first message day.
       daily: buildDaily(dayAgg, historyIndex, todayIndex),
       hourly: buildHourly(historyHourAgg ?? hourAgg),
+      todayHourly: todayHourly.map((bucket) => ({
+        hour: bucket.hour,
+        tokens: Math.round(bucket.tokens),
+        cost: round6(bucket.cost),
+      })),
       // The heatmap is already range-independent: same 365-day window, same card.
       calendar,
     },

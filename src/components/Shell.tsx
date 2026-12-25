@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
 
 export type SectionId =
   | 'overview'
   | 'trends'
+  | 'forecast'
   | 'projects'
   | 'models'
   | 'sessions'
@@ -16,10 +17,11 @@ export type SectionId =
 
 export type Theme = 'stone' | 'paper';
 
-/** Nav order doubles as the 1–8 keyboard shortcut order. */
+/** Nav order doubles as the 1–9 keyboard shortcut order. */
 export const SECTIONS: ReadonlyArray<{ id: SectionId; label: string; href: string }> = [
   { id: 'overview', label: 'Overview', href: '/' },
   { id: 'trends', label: 'Trends', href: '/trends' },
+  { id: 'forecast', label: 'Forecast', href: '/forecast' },
   { id: 'projects', label: 'Projects', href: '/projects' },
   { id: 'models', label: 'Models', href: '/models' },
   { id: 'sessions', label: 'Sessions', href: '/sessions' },
@@ -50,6 +52,35 @@ export function Shell({
   children,
 }: ShellProps) {
   const navRef = useRef<HTMLElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the mobile dropdown on Escape / outside press while it is open.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (asideRef.current && !asideRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  // Keyboard shortcut navigation changes section without a link click.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [section]);
 
   // On the mobile scrollable nav row, keep the active section visible.
   useEffect(() => {
@@ -67,7 +98,7 @@ export function Shell({
 
   return (
     <div className="app">
-      <aside className="sidebar">
+      <aside className="sidebar" ref={asideRef}>
         <div className="brand">
           <div className="brand-name">
             <span className="brand-mark" aria-hidden="true" />
@@ -76,52 +107,71 @@ export function Shell({
           <p className="brand-sub">Usage Dashboard</p>
         </div>
 
-        <nav className="nav" aria-label="Sections" ref={navRef}>
-          {SECTIONS.map((item) => {
-            const active = item.id === section;
-            return (
-              <Link
-                key={item.id}
-                className={active ? 'nav-item is-active' : 'nav-item'}
-                href={item.href}
-                prefetch={false}
-                aria-current={active ? 'page' : undefined}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <button
+          type="button"
+          className="menu-toggle"
+          ref={toggleRef}
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span className="menu-icon" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </button>
 
-        <div className="sidebar-foot">
-          <div className="sidebar-tools">
-            <div className="theme-switch" role="group" aria-label="Theme">
-              <button
-                type="button"
-                className="theme-opt theme-opt-stone"
-                aria-pressed={theme === 'stone'}
-                onClick={() => onSelectTheme('stone')}
-              >
-                Stone
-              </button>
-              <button
-                type="button"
-                className="theme-opt theme-opt-paper"
-                aria-pressed={theme === 'paper'}
-                onClick={() => onSelectTheme('paper')}
-              >
-                Paper
-              </button>
+        <div id="mobile-menu" className={menuOpen ? 'sidebar-menu is-open' : 'sidebar-menu'}>
+          <nav className="nav" aria-label="Sections" ref={navRef}>
+            {SECTIONS.map((item) => {
+              const active = item.id === section;
+              return (
+                <Link
+                  key={item.id}
+                  className={active ? 'nav-item is-active' : 'nav-item'}
+                  href={item.href}
+                  prefetch={false}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="sidebar-foot">
+            <div className="sidebar-tools">
+              <div className="theme-switch" role="group" aria-label="Theme">
+                <button
+                  type="button"
+                  className="theme-opt theme-opt-stone"
+                  aria-pressed={theme === 'stone'}
+                  onClick={() => onSelectTheme('stone')}
+                >
+                  Stone
+                </button>
+                <button
+                  type="button"
+                  className="theme-opt theme-opt-paper"
+                  aria-pressed={theme === 'paper'}
+                  onClick={() => onSelectTheme('paper')}
+                >
+                  Paper
+                </button>
+              </div>
             </div>
+            <a
+              className="made-by"
+              href="https://github.com/Timeswantstocode"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Made by @Timeswantstocode
+            </a>
           </div>
-          <a
-            className="made-by"
-            href="https://github.com/Timeswantstocode"
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            Made by @Timeswantstocode
-          </a>
         </div>
       </aside>
 

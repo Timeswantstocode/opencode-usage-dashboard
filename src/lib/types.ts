@@ -65,6 +65,13 @@ export type HourlyPoint = {
   cost: number;
 };
 
+/** One local hour of today's actual usage; `hour` 0..23. */
+export type TodayHourPoint = {
+  hour: number;
+  tokens: number;
+  cost: number;
+};
+
 export type CalendarDay = {
   /** Local day, `YYYY-MM-DD`. */
   date: string;
@@ -245,6 +252,11 @@ export type StatsSeries = {
   daily: DailyPoint[];
   /** 168 entries over all history, dow 0 = Sunday, ascending. */
   hourly: HourlyPoint[];
+  /**
+   * 24 zero-filled entries for today's local hours 0..23, oldest first; respects
+   * active project/provider filters and active rate card; range-independent (same as `series`).
+   */
+  todayHourly: TodayHourPoint[];
   /** Last 365 days over all history, oldest to newest. Same shape as `calendar`. */
   calendar: CalendarDay[];
 };
