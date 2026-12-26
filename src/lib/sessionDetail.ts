@@ -351,7 +351,7 @@ export async function getSessionDetail(id: string, card: string = 'estimated'): 
     title: meta.title || 'Untitled',
     project: meta.project || 'root',
     agent: meta.agent || 'unknown',
-    model: meta.model || models[0]?.model || 'unknown',
+    model: models[0]?.model || meta.model || 'unknown',
     startedAt: iso(started),
     endedAt: iso(ended),
     durationMs: Math.max(0, ended - started),

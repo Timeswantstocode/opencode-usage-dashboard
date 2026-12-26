@@ -17,7 +17,7 @@ function parseDay(day: string): Date {
 
 /** Sessions bucketed by the 5-hour window in which they started. */
 export function Blocks({ data }: { data: StatsResponse }) {
-  const report = blockReport(data.sessions);
+  const report = data.blocks ?? blockReport(data.sessions);
   const peak = report.buckets.reduce((max, bucket) => Math.max(max, bucket.tokens), 0);
   const heaviest = report.heaviest;
 
@@ -73,7 +73,10 @@ export function Blocks({ data }: { data: StatsResponse }) {
         </>
       )}
 
-      <p className={s.footnote}>Approximate: sessions count in the 5-hour window they start, local time.</p>
+      <p className={s.footnote}>
+        Approximate: every session counts whole in the 5-hour window it starts (local time); the
+        windows cover 00:00-24:00.
+      </p>
     </section>
   );
 }

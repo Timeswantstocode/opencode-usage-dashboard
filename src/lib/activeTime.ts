@@ -45,6 +45,34 @@ export function messageActivity(perSession: Iterable<number[]>): MessageActivity
 }
 
 /**
+ * Peak number of distinct session active intervals overlapping at one instant,
+ * plus the UTC ms of the first event where the peak was reached. Touching
+ * intervals end before the next starts, so consecutive intervals never double
+ * count.
+ */
+export function peakConcurrent(intervals: Iterable<ActiveInterval>): { peak: number; at: number | null } {
+  const events: Array<{ ts: number; delta: number }> = [];
+  for (const interval of intervals) {
+    if (interval.end > interval.start) {
+      events.push({ ts: interval.start, delta: 1 });
+      events.push({ ts: interval.end, delta: -1 });
+    }
+  }
+  events.sort((a, b) => a.ts - b.ts || a.delta - b.delta);
+  let live = 0;
+  let peak = 0;
+  let at: number | null = null;
+  for (const event of events) {
+    live += event.delta;
+    if (live > peak) {
+      peak = live;
+      at = event.ts;
+    }
+  }
+  return { peak, at };
+}
+
+/**
  * Merged duration of the intervals in ms, clipped to `[start, end]` first when
  * given. Overlapping or touching intervals count once, so concurrent parent
  * and subagent sessions do not add up.

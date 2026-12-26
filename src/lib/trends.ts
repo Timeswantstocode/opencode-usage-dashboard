@@ -2,8 +2,9 @@
 
 import { formatDay, formatPercent, formatTokens, formatUsd } from './format';
 import { rangeLabel as sharedRangeLabel } from './range';
-import { localDayKey, localHour } from './time';
-import type { DailyPoint, SessionStat, StatsResponse } from './types';
+import { buildSessionBlocks } from './sessionBlocks';
+import { TZ_OFFSET_MS } from './time';
+import type { DailyPoint, SessionBlocks, SessionStat, StatsResponse } from './types';
 
 export type Totals = { tokens: number; cost: number; sessions: number; days: number };
 export type Delta = { current: number; previous: number; ratio: number | null };
@@ -34,8 +35,8 @@ export type CompareReport = {
 type Anomaly = { date: string; cost: number; tokens: number; z: number; kind: 'high' | 'low' };
 type AnomalyReport = { mean: number; median: number; sigma: number; days: number; activeDays: number; items: Anomaly[]; ready: boolean };
 type DurationReport = { buckets: { label: string; count: number; share: number }[]; total: number; medianMs: number; p95Ms: number; longestMs: number };
-type BlockBucket = { start: number; label: string; span: string; tokens: number; cost: number; sessions: number };
-type BlockReport = { buckets: BlockBucket[]; heaviest: (BlockBucket & { date: string }) | null; totalTokens: number };
+type BlockBucket = SessionBlocks['buckets'][number];
+type BlockReport = SessionBlocks;
 type CumulativePoint = { date: string; tokens: number; cost: number; dayTokens: number; dayCost: number };
 type Insight = { label: string; text: string };
 
@@ -48,11 +49,7 @@ const DURATION_BUCKETS = [
   { label: '1-2h', min: 60 * 60_000, max: 120 * 60_000 }, { label: '2-4h', min: 120 * 60_000, max: 240 * 60_000 },
   { label: '4h+', min: 240 * 60_000, max: Number.POSITIVE_INFINITY },
 ] as const;
-const BLOCK_STARTS = [0, 5, 10, 15, 20] as const;
 
-const pad = (value: number): string => String(value).padStart(2, '0');
-const windowLabel = (start: number, long = false): string =>
-  long ? `${pad(start)}:00-${pad((start + 5) % 24)}:00` : `${pad(start)}-${pad((start + 5) % 24)}`;
 
 /** Clone `daily` with the newest day refreshed from the live counters. */
 export function liveDaily(data: StatsResponse): DailyPoint[] {
@@ -317,41 +314,14 @@ export function durationReport(sessions: readonly SessionStat[]): DurationReport
   };
 }
 
-/** Five-hour windows keyed by local start hour; the 20:00 window wraps to 01:00. */
+/** Fallback five-hour block report from a sessions list (the payload carries all sessions). */
 export function blockReport(sessions: readonly SessionStat[]): BlockReport {
-  const buckets: BlockBucket[] = BLOCK_STARTS.map((start) => ({
-    start, label: windowLabel(start), span: windowLabel(start, true), tokens: 0, cost: 0, sessions: 0,
-  }));
-  const instances = new Map<string, { date: string; start: number; tokens: number; cost: number; sessions: number }>();
-
-  for (const session of sessions) {
-    const ms = Date.parse(session.startedAt);
-    if (!Number.isFinite(ms)) continue;
-    const date = localDayKey(ms);
-    const start = Math.min(20, Math.floor(localHour(ms) / 5) * 5);
-    const key = `${date}:${start}`;
-    const instance = instances.get(key) ?? { date, start, tokens: 0, cost: 0, sessions: 0 };
-    instance.tokens += session.tokens;
-    instance.cost += session.cost;
-    instance.sessions += 1;
-    instances.set(key, instance);
-
-    const bucket = buckets[start / 5];
-    if (bucket) {
-      bucket.tokens += session.tokens;
-      bucket.cost += session.cost;
-      bucket.sessions += 1;
-    }
-  }
-
-  let heaviest = null;
-  for (const instance of instances.values()) {
-    if (!heaviest || instance.tokens > heaviest.tokens) {
-      heaviest = { ...instance, label: windowLabel(instance.start), span: windowLabel(instance.start, true) };
-    }
-  }
-
-  return { buckets, heaviest, totalTokens: buckets.reduce((sum, bucket) => sum + bucket.tokens, 0) };
+  return buildSessionBlocks(
+    sessions
+      .map((session) => ({ startedAt: Date.parse(session.startedAt), tokens: session.tokens, cost: session.cost }))
+      .filter((session) => Number.isFinite(session.startedAt)),
+    TZ_OFFSET_MS,
+  );
 }
 
 function dayOfWeek(day: string): number {
@@ -366,11 +336,14 @@ export function buildInsights(data: StatsResponse): Insight[] {
   const all = totalsOf(days);
   const add = (label: string, text: string): void => { out.push({ label, text }); };
 
-  const weeks = weeklyRows(days);
-  const weekMedian = median(weeks.map((week) => week.tokens));
-  const peakWeek = weeks.reduce<PeriodRow | null>((best, week) => (!best || week.tokens > best.tokens ? week : best), null);
-  if (weeks.length >= 3 && peakWeek && weekMedian > 0 && peakWeek.tokens / weekMedian >= 1.15) {
-    add('Peak week', `Your heaviest week was ${peakWeek.start} with ${formatTokens(peakWeek.tokens)} tokens (${(peakWeek.tokens / weekMedian).toFixed(1)}× your median week).`);
+  const weeks = rollingWeeks(days);
+  const weekMedian = median(weeks.map((week) => week.totals.tokens));
+  const peakWeek = weeks.reduce<RollingWeek | null>(
+    (best, week) => (!best || week.totals.tokens > best.totals.tokens ? week : best),
+    null,
+  );
+  if (weeks.length >= 3 && peakWeek && weekMedian > 0 && peakWeek.totals.tokens / weekMedian >= 1.15) {
+    add('Peak week', `Your heaviest 7-day stretch was ${formatDay(peakWeek.start)} - ${formatDay(peakWeek.end)} with ${formatTokens(peakWeek.totals.tokens)} tokens (${(peakWeek.totals.tokens / weekMedian).toFixed(1)}× your median 7-day stretch).`);
   }
 
   const recent = days.slice(-30);
@@ -402,14 +375,15 @@ export function buildInsights(data: StatsResponse): Insight[] {
     add('Busiest day', `${WEEKDAYS[topDay]}s carry the most tokens (${formatPercent(topShare, 0)} of the total).`);
   }
 
-  const blocks = blockReport(data.sessions);
+  const blocks = data.blocks ?? blockReport(data.sessions);
   const peakBlock = blocks.buckets.reduce<BlockBucket | null>((best, bucket) => (!best || bucket.tokens > best.tokens ? bucket : best), null);
   const windowShare = peakBlock && blocks.totalTokens > 0 ? peakBlock.tokens / blocks.totalTokens : 0;
   if (peakBlock && windowShare >= 0.22) add('Peak window', `Your peak 5-hour window is ${peakBlock.span}, with ${formatPercent(windowShare, 0)} of session tokens.`);
 
   const project = data.projects[0];
-  if (project && data.projects.length >= 2 && project.share >= 0.25) {
-    add('Project mix', `${project.name} accounts for ${formatPercent(project.share, 0)} of tokens across ${data.projects.length} projects.`);
+  const projectCount = data.projects.filter((entry) => entry.slug !== 'root').length;
+  if (project && projectCount >= 2 && project.share >= 0.25) {
+    add('Project mix', `${project.name} accounts for ${formatPercent(project.share, 0)} of tokens across ${projectCount} projects.`);
   }
 
   if (all.tokens > 0 && data.totals.cacheHitRate > 0) add('Cache', `${formatPercent(data.totals.cacheHitRate, 0)} of prompt tokens came from the cache.`);

@@ -128,7 +128,8 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
           session.title.toLowerCase().includes(search) ||
           session.project.toLowerCase().includes(search) ||
           projectName.toLowerCase().includes(search) ||
-          session.model.toLowerCase().includes(search)
+          session.model.toLowerCase().includes(search) ||
+          (session.models ?? []).some((model) => model.toLowerCase().includes(search))
         );
       })
       .sort((a, b) => {
@@ -344,8 +345,16 @@ export function SessionsTab({ data }: { data: StatsResponse }) {
                     <span className={styles.badge}>{session.agent}</span>
                   </td>
                   <td className={`${styles.modelCell} ${styles.hideNarrow}`}>
-                    <span className={styles.modelName} data-tip={session.model}>
+                    <span
+                      className={styles.modelName}
+                      data-tip={
+                        (session.models ?? []).length > 1
+                          ? `${session.models.length} models: ${session.models.join(', ')}`
+                          : session.model
+                      }
+                    >
                       {session.model}
+                      {(session.models ?? []).length > 1 ? ` +${session.models.length - 1}` : ''}
                     </span>
                   </td>
                   <td className={`${styles.num} ${styles.hideSm}`}>

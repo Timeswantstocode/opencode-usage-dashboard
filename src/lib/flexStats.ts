@@ -281,6 +281,7 @@ export function computeFlex(data: StatsResponse): FlexResult {
       tokens: finite(model.tokens.total), share: clamp01(model.share), cost: finite(model.cost), rate: model.rate,
     }));
   const projects: ProjectStat[] = [...(data.projects ?? [])].sort((a, b) => finite(b.share) - finite(a.share));
+  const projectsCounted = projects.filter((project) => project.slug !== 'root');
   const activeDays = finite(totals.activeDays), sessionCount = finite(totals.sessions);
   const messages = finite(totals.messages), totalTokens = finite(tokens.total), cost = finite(totals.cost);
   const meteredCost = finite(totals.costByCard?.metered);
@@ -334,6 +335,9 @@ export function computeFlex(data: StatsResponse): FlexResult {
   const priciestDay = maxBy(activeDaily, (day) => day.cost) ?? activeDaily[0] ?? null;
   const biggestSession = maxBy(sessions, (session: SessionStat) => session.tokens);
   const longestSession = maxBy(sessions, (session: SessionStat) => session.durationMs);
+  const longestSessionInfo = (totals as { longestSession?: { id: string; title: string; durationMs: number } | null }).longestSession ?? null;
+  const longestRecordMs = optionalNumber(longestSessionInfo?.durationMs) ?? finite(longestSession?.durationMs ?? 0);
+  const longestRecordTitle = longestSessionInfo?.title ?? longestSession?.title ?? '';
   const topModel = models[0] ?? null;
   const topProject = projects[0] ?? null;
   const topModelName = topModel ? modelName(topModel) : '';
@@ -346,7 +350,7 @@ export function computeFlex(data: StatsResponse): FlexResult {
     { id: 'busiest-day', label: 'Busiest day', value: busiestDay ? formatTokens(busiestDay.tokens) : '-', sublabel: busiestDay ? fmtDay(busiestDay.date) : 'no activity in range' },
     { id: 'priciest-day', label: 'Most expensive day', value: priciestDay ? formatUsd(priciestDay.cost) : '-', sublabel: priciestDay ? fmtDay(priciestDay.date) : 'no activity in range' },
     { id: 'biggest-session', label: 'Biggest session', value: biggestSession ? formatTokens(biggestSession.tokens) : '-', sublabel: biggestSession ? truncate(biggestSession.title, 40) : 'no sessions in range' },
-    { id: 'longest-session', label: 'Longest session', value: longestSession ? formatDuration(longestSession.durationMs) : '-', sublabel: longestSession ? truncate(longestSession.title, 40) : 'no sessions in range', note: longestSession && longestSession.durationMs > 8 * 3_600_000 ? 'wall-clock · idle-inclusive' : undefined },
+    { id: 'longest-session', label: 'Longest session', value: longestRecordMs > 0 ? formatDuration(longestRecordMs) : '-', sublabel: longestRecordTitle ? truncate(longestRecordTitle, 40) : 'no sessions in range', note: longestRecordMs > 8 * 3_600_000 ? 'wall-clock · idle-inclusive' : undefined },
     { id: 'peak-hour', label: 'Peak hour', value: peakHour >= 0 ? hourRange(peakHour) : '-', sublabel: peakHour >= 0 ? `${formatPercent(per(hourTokens[peakHour], hourlyTotal), 1)} of tokens` : 'no activity in range' },
     { id: 'busiest-weekday', label: 'Busiest weekday', value: peakDow >= 0 ? WEEKDAYS[peakDow] : '-', sublabel: peakDow >= 0 ? `${formatPercent(per(dowTokens[peakDow], sum(dowTokens)), 1)} of tokens` : 'no activity in range' },
     { id: 'top-model', label: 'Top model', value: topModel ? formatPercent(topModel.share, 1) : '-', sublabel: topModel ? truncate(topModelName, 40) : 'no models in range' },
@@ -378,7 +382,7 @@ export function computeFlex(data: StatsResponse): FlexResult {
   const modelShares = models.map((model) => model.share);
   const top3Models = sum([...modelShares].sort((a, b) => b - a).slice(0, 3));
   const diversity = clamp01(1 - sum(modelShares.map((share) => share * share)));
-  const top3Projects = sum([...projects.map((project) => clamp01(project.share))].sort((a, b) => b - a).slice(0, 3));
+  const top3Projects = sum([...projectsCounted.map((project) => clamp01(project.share))].sort((a, b) => b - a).slice(0, 3));
   const prompts = optionalPrompts(data);
   const badges: Badge[] = [
     { id: 'billion', name: 'Billion Token Club', detail: `${formatTokens(totalTokens)} / 1B`, earned: totalTokens >= 1e9 },
@@ -388,7 +392,7 @@ export function computeFlex(data: StatsResponse): FlexResult {
     { id: 'night-owl', name: 'Night Owl', detail: `${formatPercent(nightShare, 0)} / 30%`, earned: nightShare >= 0.3 },
     { id: 'weekend-warrior', name: 'Weekend Warrior', detail: `${formatPercent(weekendShare, 0)} / 25%`, earned: weekendShare >= 0.25 },
     { id: 'polyglot', name: 'Polyglot', detail: `${formatNumber(models.length)} / 10 models`, earned: models.length >= 10 },
-    { id: 'project-hopper', name: 'Project Hopper', detail: `${formatNumber(projects.length)} / 20 projects`, earned: projects.length >= 20 },
+    { id: 'project-hopper', name: 'Project Hopper', detail: `${formatNumber(projectsCounted.length)} / 20 projects`, earned: projectsCounted.length >= 20 },
     { id: 'streak-keeper', name: 'Streak Keeper', detail: `${formatNumber(longestStreak)} / 14 days`, earned: longestStreak >= 14 },
     { id: 'century', name: 'Century Club', detail: `${formatNumber(activeDays)} / 100 days`, earned: activeDays >= 100 },
     { id: 'deep-diver', name: 'Deep Diver', detail: `${formatDuration(avgSessionMs)} / 30m`, earned: avgSessionMs >= 30 * 60_000 },
@@ -442,7 +446,7 @@ export function computeFlex(data: StatsResponse): FlexResult {
     ['providers', 'Distinct providers', formatNumber(providerCount)],
     ['top3-models', 'Top-3 model share', formatPercent(top3Models, 1)],
     ['diversity', 'Model diversity', formatPercent(diversity, 1)],
-    ['projects', 'Projects', formatNumber(projects.length)],
+    ['projects', 'Projects', formatNumber(projectsCounted.length)],
     ['top3-projects', 'Top-3 project share', formatPercent(top3Projects, 1)],
     ['peak-hour', 'Peak hour', peakHour >= 0 ? hourRange(peakHour) : '-'],
     ['peak-weekday', 'Peak weekday', peakDow >= 0 ? WEEKDAYS[peakDow] : '-'],

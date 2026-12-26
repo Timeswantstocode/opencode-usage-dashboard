@@ -26,7 +26,7 @@ type MessageRow = {
  * The rowid cursor makes repeats cheap; the tail window catches in-place
  * updates to messages that were still streaming when we last looked.
  */
-export function backfillMessages(source: DatabaseSync, cache: DatabaseSync): void {
+export function backfillMessages(source: DatabaseSync, cache: DatabaseSync): Set<string> {
   const select = source.prepare(`
     select rowid as rid, id, time_created, session_id,
       json_extract(data, '$.model.providerID') as provider,
@@ -60,6 +60,7 @@ export function backfillMessages(source: DatabaseSync, cache: DatabaseSync): voi
       project = coalesce(excluded.project, project)
   `);
 
+  const touched = new Set<string>();
   const projectBySession = new Map<string, string>();
   const sessions = cache.prepare('select id, project from sess').all() as { id: string; project: string | null }[];
   for (const session of sessions) {
@@ -85,6 +86,7 @@ export function backfillMessages(source: DatabaseSync, cache: DatabaseSync): voi
     const last = rows[rows.length - 1].rid;
     transaction(cache, () => {
       for (const row of rows) {
+        touched.add(row.session_id);
         const project = projectBySession.get(row.session_id) ?? null;
         insert.run(
           row.id,
@@ -110,10 +112,19 @@ export function backfillMessages(source: DatabaseSync, cache: DatabaseSync): voi
   }
 
   if (tailMoved) writeMeta(cache, 'tail_updated', String(tailStamp));
+  return touched;
 }
 
-/** Copy freshly attributed session projects onto their messages. */
-export function applyProjects(cache: DatabaseSync): void {
+/** Copy attributed session projects onto their messages. */
+export function applyProjects(cache: DatabaseSync, sessionIds?: Iterable<string>): void {
+  if (sessionIds) {
+    const update = cache.prepare(
+      "update msg set project = coalesce((select s.project from sess s where s.id = msg.session_id), 'root') where session_id = ?",
+    );
+    transaction(cache, () => {
+      for (const id of sessionIds) update.run(id);
+    });
+  }
   cache.exec(`
     update msg set project = (select s.project from sess s where s.id = msg.session_id)
     where project is null

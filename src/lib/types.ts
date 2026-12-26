@@ -114,7 +114,7 @@ export type ProviderStat = {
   provider: string;
   tokens: Tokens;
   messages: number;
-  /** Distinct model ids used under this provider. */
+  /** Distinct provider model variants (model + variant) used under this provider. */
   models: number;
   /** 0-1 share of the range's tokens across every provider. */
   share: number;
@@ -141,7 +141,10 @@ export type SessionStat = {
   /** Project slug. */
   project: string;
   agent: string;
+  /** Dominant model id by tokens among this session's messages. */
   model: string;
+  /** Distinct provider/model labels used, largest token share first. */
+  models: string[];
   startedAt: string;
   endedAt: string;
   durationMs: number;
@@ -164,6 +167,13 @@ export type SessionDurationStats = {
   longest: number;
   /** Longest span after the 8-hour cap. */
   longestCapped: number;
+};
+
+/** The session behind a scope's longest message span. */
+export type LongestSession = {
+  id: string;
+  title: string;
+  durationMs: number;
 };
 
 export type StatsTotals = {
@@ -193,6 +203,8 @@ export type StatsTotals = {
   activeHours: number;
   /** Per-session message spans, clipped to the range; zero spans are ignored. */
   sessionMs: SessionDurationStats;
+  /** Longest session span in the selection, matching `sessionMs.longest`. */
+  longestSession: LongestSession | null;
 };
 
 /**
@@ -228,6 +240,28 @@ export type LifetimeStats = {
   sessionMs: SessionDurationStats;
 };
 
+/** One five-hour start block (00, 05, 10, 15 or 20 local; 20 covers 20:00-24:00). */
+export type SessionBlockBucket = {
+  start: number;
+  label: string;
+  span: string;
+  tokens: number;
+  cost: number;
+  sessions: number;
+};
+
+export type SessionBlocks = {
+  buckets: SessionBlockBucket[];
+  heaviest: (SessionBlockBucket & { date: string }) | null;
+  totalTokens: number;
+};
+
+/** Distinct session counts per Monday-start week and calendar month key in the selection. */
+export type SessionRollups = {
+  week: Record<string, number>;
+  month: Record<string, number>;
+};
+
 export type LiveStats = {
   /** Server clock at response build time, ISO. */
   asOf: string;
@@ -238,7 +272,7 @@ export type LiveStats = {
   todayCost: number;
   /** Tokens per hour over the last 24 hours. */
   burnPerHour: number;
-  /** Today's cost extrapolated to a 30-day month (USD). */
+  /** Month to date plus the rest of the current local month at today's run rate (USD). */
   projectedMonth: number;
 };
 
@@ -286,6 +320,10 @@ export type StatsResponse = {
   models: ModelStat[];
   /** Top 300 sessions by tokens in the selection. */
   sessions: SessionStat[];
+  /** Every session in the selection, assigned whole to its start five-hour block. */
+  blocks: SessionBlocks;
+  /** Distinct session counts for the Trends day/week/month rollups. */
+  sessionRollups: SessionRollups;
   rateCards: RateCardMeta[];
   live: LiveStats;
 };

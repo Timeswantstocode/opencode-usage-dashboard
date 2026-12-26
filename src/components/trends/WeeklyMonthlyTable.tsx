@@ -33,16 +33,15 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
   const mode: CalendarMode = picked?.range === rangeKey ? picked.mode : defaultMode(data.range.days);
 
   const days = liveDaily(data);
-  const rows = calendarRows(days, mode, data.series?.daily ?? days);
+  const rows = calendarRows(days, mode, data.series?.daily ?? days, data.sessionRollups);
   const total = rows.reduce(
     (sum, row) => ({
       tokens: sum.tokens + row.tokens,
       cost: sum.cost + row.cost,
-      sessions: sum.sessions + row.sessions,
       activeDays: sum.activeDays + row.activeDays,
       days: sum.days + row.days,
     }),
-    { tokens: 0, cost: 0, sessions: 0, activeDays: 0, days: 0 },
+    { tokens: 0, cost: 0, activeDays: 0, days: 0 },
   );
   const avg = total.days > 0 ? total.tokens / total.days : 0;
 
@@ -127,7 +126,12 @@ export function WeeklyMonthlyTable({ data }: { data: StatsResponse }) {
                 </th>
                 <td className={s.right}>{formatTokens(total.tokens)}</td>
                 <td className={s.right}>{formatUsd(total.cost)}</td>
-                <td className={s.right}>{formatNumber(total.sessions)}</td>
+                <td
+                  className={s.right}
+                  data-tip="Distinct sessions in the selected range; period rows count a session in every period it is active"
+                >
+                  {formatNumber(data.totals.sessions)}
+                </td>
                 {mode === 'day' ? null : (
                   <td className={`${s.right} ${s.colOptional}`}>{formatNumber(total.activeDays)}</td>
                 )}

@@ -9,6 +9,7 @@ const maxShare = (buckets: { share: number }[]): number =>
 /** Session duration distribution across seven buckets. */
 export function SessionHistogram({ data }: { data: StatsResponse }) {
   const report = durationReport(data.sessions);
+  const longestMs = Math.max(0, data.totals.sessionMs?.longest ?? report.longestMs);
   const peak = maxShare(report.buckets);
 
   return (
@@ -31,7 +32,7 @@ export function SessionHistogram({ data }: { data: StatsResponse }) {
         </div>
         <div className={s.stat}>
           <span className={s.statLabel}>Longest</span>
-          <span className={s.statValue}>{formatDuration(report.longestMs)}</span>
+          <span className={s.statValue}>{formatDuration(longestMs)}</span>
         </div>
       </div>
 
@@ -55,7 +56,10 @@ export function SessionHistogram({ data }: { data: StatsResponse }) {
         </ul>
       )}
 
-      <p className={s.footnote}>Durations run from first message to last.</p>
+      <p className={s.footnote}>
+        Durations run from first message to last; longest covers every session, median and P95 the
+        top 300 by tokens.
+      </p>
     </section>
   );
 }

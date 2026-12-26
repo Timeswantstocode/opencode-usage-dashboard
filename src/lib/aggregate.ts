@@ -3,18 +3,22 @@ import type { MessageActivity } from './activeTime';
 import { resolveRate } from './pricing';
 import type { RateCard } from './pricing';
 import { buildCalendar, buildDaily, buildHourly, buildModels, buildProjects, buildProviders, buildSessions } from './rollup';
-import { DAY_MS, localDayIndex, localDayKeyFromIndex, localDow, localHour } from './time';
+import { buildSessionBlocks } from './sessionBlocks';
+import { DAY_MS, TZ_OFFSET_MS, localDayIndex, localDayKeyFromIndex, localDow, localHour } from './time';
 import type {
   CalendarDay,
   DailyPoint,
   HourlyPoint,
   LifetimeStats,
   LiveStats,
+  LongestSession,
   ModelStat,
   ProjectStat,
   ProviderStat,
   Rate,
+  SessionBlocks,
   SessionStat,
+  SessionRollups,
   StatsSeries,
   StatsTotals,
   Tokens,
@@ -85,12 +89,20 @@ export type ProviderAgg = {
   metered: number;
 };
 
+export type SessionModelAgg = {
+  provider: string;
+  model: string;
+  tokens: number;
+};
+
 export type SessionAgg = {
   tokens: number;
   cost: number;
   messages: number;
   startedAt: number;
   endedAt: number;
+  /** Provider/model -> token total, for the session's dominant model label. */
+  models: Map<string, SessionModelAgg>;
 };
 
 export type AggregateInput = {
@@ -137,6 +149,8 @@ export type Aggregate = {
   projects: ProjectStat[];
   models: ModelStat[];
   sessions: SessionStat[];
+  blocks: SessionBlocks;
+  sessionRollups: SessionRollups;
   live: LiveStats;
 };
 
@@ -187,6 +201,13 @@ function longestRun(days: number[]): { length: number; end: number | null } {
 }
 
 const HOUR_MS = 3_600_000;
+
+/** Local Monday key ("YYYY-MM-DD") of a local day index. */
+function mondayKeyOf(index: number): string {
+  const key = localDayKeyFromIndex(index);
+  const ms = Date.parse(`${key}T00:00:00.000Z`);
+  return new Date(ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY_MS).toISOString().slice(0, 10);
+}
 /** A session span of days is not days of work: `longestCapped` counts at most 8 hours. */
 const IDLE_CAP_MS = 8 * HOUR_MS;
 const round1 = (value: number): number => Math.round(value * 10) / 10;
@@ -293,6 +314,9 @@ export function aggregate(input: AggregateInput): Aggregate {
   const providerAgg = new Map<string, ProviderAgg>();
   const sessionAgg = new Map<string, SessionAgg>();
   const allSessions = new Set<string>();
+  const weekSessions = new Map<string, Set<string>>();
+  const monthSessions = new Map<string, Set<string>>();
+  const periodKeys = new Map<number, { week: string; month: string }>();
   // In-scope message timestamps per session, for the time stats: active
   // intervals come from gaps inside a session, so the rows must stay grouped.
   const sessionTimestamps = new Map<string, number[]>();
@@ -354,7 +378,7 @@ export function aggregate(input: AggregateInput): Aggregate {
       entry.cacheWrite += row.cache_write;
       entry.tokens += tokens;
       entry.messages += 1;
-      entry.models.add(model);
+      entry.models.add(`${model}\u0000${row.variant ?? ''}`);
       entry.cost += cost;
       entry.estimated += estimatedCost;
       entry.metered += meteredCost;
@@ -412,6 +436,18 @@ export function aggregate(input: AggregateInput): Aggregate {
     totals.metered += meteredCost;
     allSessions.add(row.session_id);
 
+    let keys = periodKeys.get(index);
+    if (!keys) {
+      keys = { week: mondayKeyOf(index), month: localDayKeyFromIndex(index).slice(0, 7) };
+      periodKeys.set(index, keys);
+    }
+    const weekSet = weekSessions.get(keys.week) ?? new Set<string>();
+    weekSet.add(row.session_id);
+    weekSessions.set(keys.week, weekSet);
+    const monthSet = monthSessions.get(keys.month) ?? new Set<string>();
+    monthSet.add(row.session_id);
+    monthSessions.set(keys.month, monthSet);
+
     const hour = hourAgg.get(hourKey) ?? { tokens: 0, cost: 0 };
     hour.tokens += tokens;
     hour.cost += cost;
@@ -458,14 +494,37 @@ export function aggregate(input: AggregateInput): Aggregate {
       messages: 0,
       startedAt: row.ts,
       endedAt: row.ts,
+      models: new Map<string, SessionModelAgg>(),
     };
     session.tokens += tokens;
     session.cost += cost;
     session.messages += 1;
     session.startedAt = Math.min(session.startedAt, row.ts);
     session.endedAt = Math.max(session.endedAt, row.ts);
+    const providerName = row.provider ?? 'unknown';
+    const modelOwner = `${providerName}\u0000${model}`;
+    const sessionModel = session.models.get(modelOwner) ?? { provider: providerName, model, tokens: 0 };
+    sessionModel.tokens += tokens;
+    session.models.set(modelOwner, sessionModel);
     sessionAgg.set(row.session_id, session);
   }
+
+  let longestSession: LongestSession | null = null;
+  for (const [id, value] of sessionAgg) {
+    const start = rangeAll ? value.startedAt : Math.max(value.startedAt, rangeStart);
+    const end = rangeAll ? value.endedAt : Math.min(value.endedAt, now);
+    const duration = end - start;
+    if (duration > 0 && (!longestSession || duration > longestSession.durationMs)) {
+      longestSession = { id, title: sessionMeta.get(id)?.title ?? 'Untitled', durationMs: duration };
+    }
+  }
+  const blocks = buildSessionBlocks(
+    [...sessionAgg.values()].map((value) => ({ startedAt: value.startedAt, tokens: value.tokens, cost: value.cost })),
+    TZ_OFFSET_MS,
+  );
+  const countSessions = (map: Map<string, Set<string>>): Record<string, number> =>
+    Object.fromEntries([...map.entries()].map(([key, set]) => [key, set.size]));
+  const sessionRollups: SessionRollups = { week: countSessions(weekSessions), month: countSessions(monthSessions) };
 
   const todayIndex = localDayIndex(todayStart);
   const rangeIndex = localDayIndex(rangeStart);
@@ -541,6 +600,16 @@ export function aggregate(input: AggregateInput): Aggregate {
 
   const today = dayAgg.get(todayIndex);
   const hoursElapsed = Math.max(1, (now - todayStart) / 3_600_000);
+  const todayKey = localDayKeyFromIndex(todayIndex);
+  const monthPrefix = todayKey.slice(0, 7);
+  let monthCompletedCost = 0;
+  for (const [index, day] of dayAgg) {
+    if (index < todayIndex && localDayKeyFromIndex(index).startsWith(monthPrefix)) monthCompletedCost += day.cost;
+  }
+  const daysInMonth = new Date(Date.UTC(Number(todayKey.slice(0, 4)), Number(todayKey.slice(5, 7)), 0)).getUTCDate();
+  const dayOfMonth = Number(todayKey.slice(8, 10));
+  const projectedToday = ((today?.cost ?? 0) / hoursElapsed) * 24;
+  const projectedMonth = monthCompletedCost + projectedToday * (daysInMonth - dayOfMonth + 1);
   const cacheBase = tokens.input + tokens.cacheRead + tokens.cacheWrite;
   const lagSeconds = lastMessageAt ? Math.max(0, Math.round((now - lastMessageAt) / 1000)) : null;
   let providerTokens = 0;
@@ -564,6 +633,7 @@ export function aggregate(input: AggregateInput): Aggregate {
       },
       cacheHitRate: cacheBase > 0 ? round6(tokens.cacheRead / cacheBase) : 0,
       ...rangeTime,
+      longestSession,
     },
     lifetime,
     providers,
@@ -585,6 +655,8 @@ export function aggregate(input: AggregateInput): Aggregate {
     projects: buildProjects(projectAgg, projectNames, projectShareBase ?? tokens.total),
     models: buildModels(modelAgg, card, tokens.total),
     sessions: buildSessions(sessionAgg, sessionMeta),
+    blocks,
+    sessionRollups,
     live: {
       asOf: iso(now),
       lagSeconds,
@@ -592,7 +664,7 @@ export function aggregate(input: AggregateInput): Aggregate {
       todayTokens: Math.round(today?.tokens ?? 0),
       todayCost: round6(today?.cost ?? 0),
       burnPerHour: Math.round(last24Tokens / 24),
-      projectedMonth: round6(((today?.cost ?? 0) / hoursElapsed) * 24 * 30),
+      projectedMonth: round6(projectedMonth),
     },
   };
 }

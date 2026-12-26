@@ -6,7 +6,7 @@
  */
 
 import { formatDay } from '@/lib/format';
-import type { DailyPoint } from '@/lib/types';
+import type { DailyPoint, SessionRollups } from '@/lib/types';
 
 export type CalendarMode = 'day' | 'week' | 'month';
 
@@ -18,6 +18,7 @@ export type PeriodRow = {
   label: string;
   tokens: number;
   cost: number;
+  /** Distinct sessions active in this period (falls back to summed daily counts). */
   sessions: number;
   days: number;
   activeDays: number;
@@ -100,6 +101,7 @@ export function calendarRows(
   days: readonly DailyPoint[],
   mode: CalendarMode,
   history: readonly DailyPoint[],
+  rollups?: SessionRollups,
 ): PeriodRow[] {
   const index = new Map(history.map((day) => [day.date, day]));
   const groups = new Map<string, DailyPoint[]>();
@@ -127,6 +129,8 @@ export function calendarRows(
 
     const prior = previousWindow(start, end, mode);
     const previous = sumWindow(index, prior.start, prior.end);
+    const distinctSessions =
+      mode === 'week' ? rollups?.week?.[key] : mode === 'month' ? rollups?.month?.[key] : undefined;
     rows.push({
       key,
       start,
@@ -134,7 +138,7 @@ export function calendarRows(
       label: labelFor(key, start, end, mode),
       tokens,
       cost,
-      sessions,
+      sessions: distinctSessions ?? sessions,
       days: list.length,
       activeDays,
       avgTokens: list.length > 0 ? tokens / list.length : 0,

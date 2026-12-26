@@ -19,17 +19,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { messageActivity, unionMs } from './activeTime';
+import { messageActivity, peakConcurrent, unionMs } from './activeTime';
+import type { ActiveInterval } from './activeTime';
 import { ensureCache, getCache } from './db';
 import { resolveSourceDb } from './paths';
-import {
-  DAY_MS,
-  TZ_OFFSET_MS,
-  localDayIndex,
-  localDayKey,
-  localDayKeyFromIndex,
-  localDayStartUtcMs,
-} from './time';
+import { DAY_MS, localDayKey, localDayStartUtcMs } from './time';
 import type { RangeKey, StatsRange, StatsRangeKey } from './types';
 
 /** The live OpenCode database. Never written to. */
@@ -611,50 +605,9 @@ function writeCache(entry: CacheFile): void {
   }
 }
 
-function peakConcurrency(sessions: SessionRow[]): { peak: number; date: string | null } {
-  // Per local day: +1 when a session enters the day, -1 the instant after it
-  // leaves. Clipping at midnight makes one sweep work for every day at once.
-  const byDay = new Map<number, Array<{ ts: number; delta: number }>>();
-
-  for (const session of sessions) {
-    const start = session.created;
-    const end = Math.max(session.created, session.updated);
-    const firstDay = localDayIndex(start);
-    const lastDay = localDayIndex(end);
-
-    for (let day = firstDay; day <= lastDay; day += 1) {
-      const dayStart = day * DAY_MS - TZ_OFFSET_MS;
-      const dayEnd = dayStart + DAY_MS;
-      const from = Math.max(start, dayStart);
-      const to = Math.min(end, dayEnd);
-      let events = byDay.get(day);
-      if (!events) {
-        events = [];
-        byDay.set(day, events);
-      }
-      events.push({ ts: from, delta: 1 });
-      events.push({ ts: to + 1, delta: -1 });
-    }
-  }
-
-  let peak = 0;
-  let peakDay: number | null = null;
-
-  for (const [day, events] of byDay) {
-    events.sort((a, b) => a.ts - b.ts || a.delta - b.delta);
-    let live = 0;
-    let dayPeak = 0;
-    for (const event of events) {
-      live += event.delta;
-      if (live > dayPeak) dayPeak = live;
-    }
-    if (dayPeak > peak) {
-      peak = dayPeak;
-      peakDay = day;
-    }
-  }
-
-  return { peak, date: peakDay === null ? null : localDayKeyFromIndex(peakDay) };
+function peakConcurrency(intervals: ActiveInterval[]): { peak: number; date: string | null } {
+  const result = peakConcurrent(intervals);
+  return { peak: result.peak, date: result.at === null ? null : localDayKey(result.at) };
 }
 
 /** The resolved local-day window the code figures cover. */
@@ -814,6 +767,8 @@ function buildPayload(
   sessions: SessionRow[],
   edits: CodeEdits,
   activeMs: number,
+  concurrency: { peak: number; date: string | null },
+  longest: { id: string | null; durationMs: number },
   range: RangeKey,
   bounds: CustomBounds | null,
   generatedAt: string,
@@ -827,14 +782,12 @@ function buildPayload(
 
   for (const session of sessions) {
     titles.set(session.id, session.title || 'Untitled');
-
-    const span = Math.max(0, session.updated - session.created);
-    if (span > longestSessionMs) {
-      longestSessionMs = span;
-      longestSessionTitle = session.title || 'Untitled';
-    }
     totalTokens +=
       session.input + session.output + session.reasoning + session.cacheRead + session.cacheWrite;
+  }
+  if (longest.id && longest.durationMs > 0) {
+    longestSessionMs = longest.durationMs;
+    longestSessionTitle = titles.get(longest.id) ?? 'Untitled';
   }
 
   const window = resolveWindow(sessions, range, bounds, now);
@@ -897,7 +850,7 @@ function buildPayload(
       errors: shellErrors,
       errorRate: shellCalls > 0 ? shellErrors / shellCalls : 0,
     },
-    concurrency: peakConcurrency(sessions),
+    concurrency,
     throughput: {
       tokensPerActiveHour: activeHours > 0 ? totalTokens / activeHours : 0,
       longestSessionMs,
@@ -917,7 +870,25 @@ async function refresh(range: RangeKey, bounds: CustomBounds | null): Promise<Ex
     if (stamps) stamps.push(numberValue(row.ts));
     else timestampsBySession.set(sessionId, [numberValue(row.ts)]);
   }
-  const activeMs = unionMs(messageActivity(timestampsBySession.values()).intervals);
+  const activity = messageActivity(timestampsBySession.values());
+  const activeMs = unionMs(activity.intervals);
+  const concurrency = peakConcurrency(activity.intervals);
+  let longestSessionId: string | null = null;
+  let longestSessionSpan = 0;
+  for (const [id, stamps] of timestampsBySession) {
+    if (stamps.length < 2) continue;
+    let min = stamps[0] ?? 0;
+    let max = min;
+    for (const ts of stamps) {
+      if (ts < min) min = ts;
+      if (ts > max) max = ts;
+    }
+    const span = max - min;
+    if (span > longestSessionSpan) {
+      longestSessionSpan = span;
+      longestSessionId = id;
+    }
+  }
 
   const db = openSource();
   const cached = readCache();
@@ -981,7 +952,17 @@ async function refresh(range: RangeKey, bounds: CustomBounds | null): Promise<Ex
 
   const merged = mergeAgg(state.base, tail);
   const generatedAt = new Date().toISOString();
-  const payload = buildPayload(merged, sessions, state.edits, activeMs, range, bounds, generatedAt);
+  const payload = buildPayload(
+    merged,
+    sessions,
+    state.edits,
+    activeMs,
+    concurrency,
+    { id: longestSessionId, durationMs: longestSessionSpan },
+    range,
+    bounds,
+    generatedAt,
+  );
 
   // Rewriting a six-figure cache file on every 5s poll would be wasteful;
   // only persist when the database actually moved. Re-reading the edit tail

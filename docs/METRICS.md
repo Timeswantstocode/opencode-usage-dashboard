@@ -41,7 +41,7 @@ Costs are estimates computed from token counts and rate cards, not invoices.
 | Prompts | Count of user prompts, when the API exposes it | `totals.prompts` | Reserved and currently null; the Records ledger shows an em dash. |
 | Cache hit rate | See Efficiency | `msg` token fields | A ratio of token volumes, not of requests. |
 | Models represented | `count(distinct (provider, model, variant))` | `msg` fields | The variant is part of the key; the same model under two variants counts twice. |
-| Projects represented | `count(distinct msg.project)` | `msg.project` | Includes `root` when any session is unattributed. |
+| Projects represented | `count(distinct msg.project)` | `msg.project` | Includes `root` when any session is unattributed; displayed project counts and Top-3 project share exclude `root`. |
 
 ## Cost
 
@@ -57,7 +57,7 @@ Costs are estimates computed from token counts and rate cards, not invoices.
 | Billable output | `o + r` | `msg.output`, `msg.reasoning` | Reasoning is billed as output but is not shown to the user as text. |
 | Cache savings | `Σ (cr × (ri − rcr)) / 1e6` | `msg.cache_read`; rates from the card | Assumes cached tokens would otherwise have been charged at the full input rate. Ignores cache write cost because cards define no write rate. |
 | Cost per 1M tokens | `Σ C / Σ T × 1e6` | Selection totals | A blended effective rate, not a list price. Cache writes dilute it. |
-| Projected month | `(C_today / h) × 24 × 30`, where `h = max(1, (now − localMidnight) / 3,600,000)` | Today's `msg` rows | Approx. A run-rate extrapolation from elapsed local hours. The common shorthand `today's cost × 30` is exact only once the day is complete. |
+| Projected month | `sum(C completed days this month) + (C_today / h) × 24 × (days left in month including today)`, where `h = max(1, (now - localMidnight) / 3,600,000)` | This month's `msg` rows | **Approx.** Month-to-date actuals plus a run-rate for the rest of the local calendar month from today's elapsed pace. |
 
 ## Tokens
 
@@ -110,8 +110,8 @@ Costs are estimates computed from token counts and rate cards, not invoices.
 | Today's cost | `Σ C` for today's local day | `msg` fields and card | Partial and card-dependent. Independent of the selected range. |
 | Data lag | `max(0, (now − max(msg.ts)) / 1000)` seconds | `msg.ts` | Null when the fetched window has no messages for the selected project. Measures message arrival, not API latency. |
 | Last message | `max(msg.ts)` | `msg.ts` | Formatted as local time. |
-| Concurrency | Maximum number of session intervals that overlap, where a session interval is `[min(ts), max(ts)]` for that session | `msg.ts` | **Approx.** A session idle for hours still looks active across its span. No per-request overlap data exists. |
-| Five-hour blocks | `Σ T` and `Σ C` for sessions whose first message falls in each five-hour bucket, with starts at 00, 05, 10, 15, and 20 local; the 20:00 window wraps to 01:00 | Session start from `msg.ts` | **Approx. display grouping only.** A session is assigned whole to its start block; tokens are not split at a boundary. Not a provider billing window, quota, rate-limit window, or reset boundary. |
+| Concurrency | Maximum number of sessions whose active intervals overlap at one instant; an active interval is a consecutive message pair at most 5 minutes apart | `msg.ts` | **Approx.** Uses the same 5-minute active-gap heuristic as Active hours; a silence longer than 5 minutes counts nothing, and a single-message session has no interval. Not request-level concurrency. |
+| Five-hour blocks | Every session whose first message falls in each block: starts 00, 05, 10, 15 and 20 local; the 20:00 block covers 20:00-24:00 (disjoint, full 24h) | Session start from `msg.ts` | **Approx. display grouping only.** Every session in the selection is assigned whole to its start block, so the five buckets sum to total tokens. Tokens are not split at a boundary. Not a provider billing window, quota, rate-limit window, or reset boundary. |
 | Range days | `daily.length`, one entry per local day | `msg.ts` | `today` = 1, `7d` = 7, `30d` = 30, `90d` = 90. `all` starts at the local day of the oldest message. |
 | Days spanned | `range.days` | Selected range | With a project filter this is still the range length, not the project's first-to-last span. |
 | First / last activity | First and last `daily` day with tokens > 0 | `msg.ts` | Selection-limited. A project filter, or a range that starts after the first message, moves the first value forward. |
@@ -135,7 +135,7 @@ Costs are estimates computed from token counts and rate cards, not invoices.
 | Average session duration | Mean of the top-300 session spans | `msg.ts` | **Approx.** A session idle for hours counts its whole span. |
 | Median session duration | Middle of the ascending top-300 span list, averaging the two middle values for even `n` | `msg.ts` | **Approx.** Censored at 300 sessions. |
 | p95 session duration | `x[ceil(0.95 × n) − 1]` on the ascending top-300 span list | `msg.ts` | **Approx.** Censored and span-based, so idle gaps count. |
-| Longest session | `max(durationMs)` in the top 300 | `msg.ts` | **Approx.** One long pause can make a short working session look long. |
+| Longest session | `max(durationMs)` over every session in the selection (same as `totals.sessionMs.longest`); the Sessions table still lists only the top 300 by tokens | `msg.ts` | **Approx.** Wall-clock span from first to last message, so idle gaps count. Shared by Records, the ledger and Tools. |
 | Session-duration buckets | Counts in `<5m`, `5–15m`, `15–30m`, `30–60m`, `1–2h`, `2–4h`, and `4h+` | `msg.ts` | **Approx.** Fixed buckets; spans include idle time. |
 | Subagent marker | `sess.parent_id` is not null | `sess.parent_id` | A parent may itself be a subagent. |
 
@@ -202,7 +202,7 @@ overlap and the union counts that time once.
 | Provider row | Group by `lower(msg.provider)` for the range and project | `msg.provider` | Ignores the provider filter, so the selector always lists every provider. Missing values become `unknown`. |
 | Provider tokens | `Σ T` per provider | `msg` fields | Includes cache tokens. |
 | Provider messages | `count(*)` per provider | `msg` | Assistant messages only. |
-| Provider models | `count(distinct msg.model)` per provider | `msg.model` | Variants are not counted separately. |
+| Provider models | `count(distinct (model, variant))` per provider | `msg.model`, `msg.variant` | Matches the model-row definition, so the provider table total equals the Models table row count. |
 | Provider share | `T_provider / Σ T` across all providers in the range and project | `msg` fields | Shares sum to 1 and do not change with the provider filter. |
 | Provider cost | `Σ C` per provider under the active card | `msg` fields and card | Card-dependent. Per-provider costs add up to `totals.cost` for the unfiltered selection. |
 | Provider estimated / metered | `Σ C` per provider computed with each card | `msg` fields; `src/lib/pricing.ts` | Always both are present, whatever the active card is. |
@@ -212,7 +212,7 @@ overlap and the union counts that time once.
 
 | Metric | Formula | Source | Caveat |
 | --- | --- | --- | --- |
-| Project slug | Most frequent `Documents/GitHub/<folder>` path in a session's tool-call payloads, lowercased; `root` if none | `part.data` first, then `session_message.data` | **Approx.** A heuristic. A session that touches two projects is assigned to the more frequent one. |
+| Project slug | Folder named by the session workspace `directory` under `Documents/GitHub/<folder>`, lowercased; otherwise the most frequent valid `Documents/GitHub/<folder>` path in tool-call payloads; `root` if none | `sess.directory`, then `part.data` / `session_message.data` | **Approx.** A heuristic. The directory wins when the session was launched inside one project; a re-attribution runs when new messages arrive or the directory names another project. Junk names (single letters, files, denylisted folders) are ignored. |
 | Project name | Most frequent original casing for that slug | Same payloads, accumulated in `meta.project_names` | Display only; the slug is the key. |
 | Project tokens | `Σ T` per `msg.project` | `msg.project` | Depends on attribution. |
 | Project cost | `Σ C` per project | `msg` fields and card | Card-dependent. |
@@ -221,8 +221,8 @@ overlap and the union counts that time once.
 | Project messages | `count(*)` per project | `msg` | Assistant messages only. |
 | Last used | `max(msg.ts)` per project | `msg.ts` | Latest token-bearing message, not the latest file edit. |
 | GitHub root share | `T_root / Σ T` | `msg.project` | **Approx.** High values mean paths were relative, outside `Documents/GitHub`, or in a session with no parseable path. |
-| Top-3 project share | Sum of the three largest project shares | `msg.project` | Requires at least three projects. |
-| Path filter | Folder names starting with `.` or matching `/\.[a-z0-9]{1,5}$/` are ignored | `src/lib/projects.ts` | Prevents file names and dot-folders becoming projects. |
+| Top-3 project share | Sum of the three largest project shares excluding `root` | `msg.project` | Requires at least three projects; uses the same set as the Projects tab. |
+| Path filter | Folder names starting with `.`, matching `/\.[a-z0-9]{1,5}$/`, shorter than 2 chars, or in the built-in denylist are ignored | `src/lib/projectPaths.ts` | Prevents file names, dot-folders and path fragments becoming projects. |
 
 ## Code output
 
@@ -271,7 +271,7 @@ wins.
 | Busiest day | `argmax Σ T` per local day | `msg.ts` | Token-based. Selection-limited. |
 | Most expensive day | `argmax Σ C` per local day | `msg.ts` and card | Card-dependent. Selection-limited. |
 | Biggest session | `argmax Σ T` per session | Top 300 sessions | A session below the token cap cannot be the biggest one anyway. |
-| Longest session | `argmax durationMs` | Top 300 sessions | **Approx.** Includes idle gaps between messages. |
+| Longest session | `argmax durationMs` over every session in the selection (`totals.longestSession`) | `msg.ts` | **Approx.** Includes idle gaps between messages; shared with the Sessions ledger, Marathoner and Tools. |
 | Peak hour | Local hour with the largest `Σ T` after summing across dates | `hourly` (from `msg.ts`) | Aggregates every selected day into one clock hour. |
 | Busiest weekday | Local weekday with the largest `Σ T` after summing across dates | `hourly` (from `msg.ts`) | Sunday = 0. Selection-limited. |
 | Top model | Model with the largest token share | `models` | Token-weighted; variants count separately. |
@@ -317,6 +317,7 @@ clip.
 | `firstDay` / `lastDay` | First and last active local day, `YYYY-MM-DD` | `msg.ts` | The history's activity span, not the selected range's bounds. Both fall back to today when the filters leave nothing active. |
 | `activeHours` | `mergedDurationMs / 3,600,000` over the union of every message-gap active interval, one decimal | `msg.ts` | Lifetime, never clipped by `range`; same formula as `totals.activeHours` without the clip. |
 | `sessionMs` | `{ avg, median, p95, longest, longestCapped }` over the per-session message spans | `msg.ts` | Lifetime, never clipped. `totals.sessionMs` uses the same fields after clipping each span to the range. |
+| `longestSession` | `{ id, title, durationMs }` of the session with `totals.sessionMs.longest` | `msg.ts`, `sess.title` | Not part of `lifetime`; range-scoped like `totals.sessionMs`. |
 
 ## Trends
 
@@ -324,16 +325,16 @@ clip.
 | --- | --- | --- | --- |
 | Daily series | One point per local day from range start to today, zero-filled | `msg.ts` | Days with no messages are present with zero tokens. The Trends view replaces today's point with the live today counters. |
 | Period comparison | Today vs yesterday, last 7 days vs prior 7, last 30 days vs prior 30; ratio `(current − previous) / previous` | Daily series | Undefined when the previous window is zero. Today and the current windows are incomplete. Sessions are sums of daily session counts, so a session spanning days is counted more than once. |
-| Weekly rollup | Daily points grouped by ISO week, Monday start; sums tokens, cost, sessions, active days, and average tokens per day | Daily series | The partial current week is shown as-is. Change compares tokens with the previous week. |
-| Monthly rollup | Daily points grouped by calendar month; same sums | Daily series | The partial current month is shown as-is. Change compares tokens with the previous month. |
+| Weekly rollup | Daily points grouped by ISO week, Monday start; sums tokens, cost, active days, and average tokens per day; sessions are distinct sessions active in the group | Daily series and `sessionRollups` | The partial current week is shown as-is. Change compares tokens with the previous week. |
+| Monthly rollup | Daily points grouped by calendar month; same sums, with distinct sessions from `sessionRollups` | Daily series and `sessionRollups` | The partial current month is shown as-is. Change compares tokens with the previous month. |
 | Cumulative tokens | Running `Σ T` over the daily series | Daily series | Resets with the selected range. |
 | Cumulative cost | Running `Σ C` over the daily series | Daily series and card | Resets with the selected range and card. |
 | Anomaly | `z = (dayCost − μ) / σ` over days with cost > 0; `μ` is the mean and `σ` the population standard deviation; flag `abs(z) > 2` | Daily series | **Approx.** Needs at least 8 days before it is shown. Only the five largest absolute z-scores are listed. A zero σ disables the report. |
 | Session-duration distribution | Counts in `<5m`, `5–15m`, `15–30m`, `30–60m`, `1–2h`, `2–4h`, and `4h+` over the top 300 sessions | `msg.ts` | **Approx.** Fixed buckets; spans include idle time and the 300-session cap applies. |
-| Five-hour blocks | `Σ T` and `Σ C` for sessions whose first message falls in each five-hour bucket, with starts at 00, 05, 10, 15, and 20 local; the 20:00 window wraps to 01:00 | Session start from `msg.ts` | **Approx. display grouping.** A session is assigned whole to its start block; tokens are not split at a boundary. Not a billing window, quota, rate-limit window, or reset boundary. |
-| Concurrency | Maximum number of session intervals that overlap, where an interval is `[min(ts), max(ts)]` | `msg.ts` | **Approx.** Derived from session spans, so idle sessions inflate it. |
+| Five-hour blocks | Every session whose first message falls in each block: starts 00, 05, 10, 15 and 20 local; the 20:00 block covers 20:00-24:00 (disjoint, full 24h) | Session start from `msg.ts` | **Approx. display grouping.** Every session in the selection is assigned whole to its start block; the five buckets sum to total tokens. Not a billing window. |
+| Concurrency | Maximum number of sessions whose active intervals (consecutive messages at most 5 minutes apart) overlap at one instant | `msg.ts` | **Approx.** Same 5-minute gap rule as Active hours; idle silences do not inflate it. |
 | Burn per hour | Tokens in the last 24 hours / 24 | `msg.ts` | Trailing 24 hours. Includes cache tokens. See Activity. |
-| Projected month | `(C_today / hoursElapsed) × 24 × 30` | Today's `msg` rows | **Approx.** Run-rate, not a forecast. See Cost. |
+| Projected month | Completed days this month + today's elapsed-hour run-rate for today and the remaining days of the local month | This month's `msg` rows | **Approx.** Month-to-date actuals plus run-rate; the Forecast tab uses its own model for the end-of-month projection. See Cost. |
 | Median / p95 session tokens | Median and nearest rank on the top 300 sessions by tokens | `msg` fields | **Approx.** Censored at 300 sessions; the long tail is excluded. |
 | Partial-period warning | Today, the current week, and the current month are incomplete | — | Never compare a partial period with a complete one without normalising by elapsed time. |
 
@@ -355,17 +356,17 @@ atomically.
 
 ## Known approximations
 
-1. **Median and p95** in the Sessions table use only the top 300 sessions by
+1. **Median and p95** of session tokens and durations use the top 300 sessions by tokens; `longestSession`, `lifetime.sessionMs` and active hours cover every session.
    tokens or duration; the `lifetime.sessionMs` figures cover every session.
-2. **Concurrency** is inferred from session spans, not request timestamps.
-3. **Five-hour blocks** are a display grouping; each session is assigned whole
+2. **Concurrency** counts overlapping active intervals (messages at most 5 minutes apart), not request timestamps.
+3. **Five-hour blocks** are a display grouping; each session is assigned whole to the block where it started, and the five disjoint blocks cover 00:00-24:00.
    to the block where it started, not split at the boundary.
 4. **Code lines and files** come from tool-call payloads, not a diff:
    `edit`/`patch` diff metadata plus completed `write` payloads, whose whole
    content counts as added lines.
-5. **Project attribution** is a vote over path strings in tool calls.
+5. **Project attribution** prefers the session workspace directory, then a vote over path strings in tool calls.
 6. **Tokens per tool call** is an average, not per-call accounting.
-7. **Projected month** is a run-rate extrapolation.
+7. **Projected month** is month-to-date actuals plus a run-rate from today's pace, not the Forecast model.
 8. **Unpriced models** use the fallback rate on the estimated card, not zero,
    so the total is an estimate rather than an invoice.
 9. **Anomaly flags** use a population standard deviation over active days and

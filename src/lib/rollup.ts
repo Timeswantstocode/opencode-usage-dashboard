@@ -162,12 +162,15 @@ export function buildSessions(
     .slice(0, SESSION_LIMIT)
     .map(([id, value]) => {
       const info = sessionMeta.get(id);
+      const models = [...value.models.values()].sort((a, b) => b.tokens - a.tokens);
+      const dominant = models[0];
       return {
         id,
         title: info?.title ?? 'Untitled',
         project: info?.project ?? 'root',
         agent: info?.agent ?? 'unknown',
-        model: info?.model ?? 'unknown',
+        model: dominant?.model ?? info?.model ?? 'unknown',
+        models: models.map((entry) => `${entry.provider}/${entry.model}`),
         startedAt: iso(value.startedAt),
         endedAt: iso(value.endedAt),
         durationMs: value.endedAt - value.startedAt,

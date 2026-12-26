@@ -51,8 +51,13 @@ export function LiveLedger({ live }: { live: LiveStats }) {
         <span className={s.value}>{formatTokens(live.burnPerHour)} tok/hr</span>
       </span>
       <span className={s.item}>
-        <span className={s.label}>Projected month</span>
-        <span className={s.value}>{formatUsd(live.projectedMonth)}</span>
+        <span className={s.label}>Month at today's pace</span>
+        <span
+          className={s.value}
+          data-tip="Month to date plus the rest of this month at today's run rate; the Forecast tab models the month separately"
+        >
+          {formatUsd(live.projectedMonth)}
+        </span>
       </span>
     </section>
   );

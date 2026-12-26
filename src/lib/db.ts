@@ -147,8 +147,9 @@ function syncSessions(source: DatabaseSync, cache: DatabaseSync): void {
 function sync(): void {
   const { source, cache } = openStore();
   syncSessions(source, cache);
-  backfillMessages(source, cache);
-  if (attributeProjects(source, cache) > 0) applyProjects(cache);
+  const dirty = backfillMessages(source, cache);
+  const changed = attributeProjects(source, cache, dirty);
+  if (changed.size > 0) applyProjects(cache, changed);
 }
 
 /**

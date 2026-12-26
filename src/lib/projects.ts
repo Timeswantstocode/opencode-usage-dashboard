@@ -1,14 +1,16 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { readMeta, transaction, writeMeta } from './meta';
+import { projectFromDirectory, validProjectFolder } from './projectPaths';
 
 /**
  * Project attribution.
  *
- * The project is the most frequent folder under the session's own workspace
- * path that appears in its tool calls; the most frequent original casing
- * becomes the display name. Folders that are really paths inside a repo
- * (`src`, `node_modules`, `dist`, …) never vote. Sessions with no usable match
- * are `root` (the workspace root).
+ * A session launched inside Documents/GitHub/<folder> belongs to that folder.
+ * Workspace-root sessions vote over valid Documents/GitHub/<folder> paths in
+ * their tool calls instead. The most frequent original casing becomes the
+ * display name. Folders that are really paths inside a repo (`src`,
+ * `node_modules`, `dist`, .) never vote. Sessions with no usable match are
+ * `root` (the workspace root).
  *
  * Older sessions keep their tool calls in `part`; newer ones embed the same
  * payload in `session_message.data`. Both are scanned, part first, because a
@@ -16,40 +18,14 @@ import { readMeta, transaction, writeMeta } from './meta';
  */
 
 /**
- * Bump when the attribution rules change. `attributeProjects` wipes the stored
- * assignments and re-scans once when the persisted value is older than this.
+ * Bump when the attribution rules change. A stored value older than this makes
+ * attributeProjects re-check every session once, keeping existing assignments
+ * when the pruned source history no longer holds evidence.
  */
-export const PROJECT_ALGO_VERSION = 3;
+export const PROJECT_ALGO_VERSION = 5;
 const PROJECT_ALGO_KEY = 'project_algo_version';
 
 const PATH_RE = /Documents[\\/]+GitHub([\\/]+)([A-Za-z0-9._@+-]+)/g;
-
-/**
- * Common folder names inside a repository. A path like
- * `Documents/GitHub/foo/src/...` is still the `foo` project, and a session that
- * only ever mentions one of these has no project of its own (`root`).
- */
-const NON_PROJECT_FOLDERS = new Set([
-  'src',
-  'node_modules',
-  'dist',
-  'build',
-  '.next',
-  'public',
-  'assets',
-  'components',
-  'lib',
-  'app',
-  'test',
-  'tests',
-  'docs',
-  'coverage',
-  'bin',
-  'tmp',
-  'temp',
-  // A hallucinated path that is not a repository of its own.
-  'opencode-src',
-]);
 
 type FolderCounts = Map<string, { total: number; casings: Map<string, number> }>;
 
@@ -70,19 +46,8 @@ function collectFolders(data: string, counts: FolderCounts): void {
     // Inside JSON text a real Windows separator is `\\`; a lone `\` is an
     // escape sequence, e.g. `GitHub\n` from a trailing newline.
     if (separator === '\\') continue;
-    let name = match[2];
-    if (name.startsWith('.')) continue;
-    if (/\.[a-z0-9]{1,5}$/.test(name)) continue;
-    name = name.replace(/\.+$/, '');
-    if (!name) continue;
-    // CLI flags (`--version`, `-p`) and fragments that ran into prose are not
-    // folders, a `…-src` folder is a source snapshot rather than a project, and
-    // a denylisted folder is not a project.
-    if (name.startsWith('-') || /\s/.test(name)) continue;
-    if (/-src$/i.test(name)) continue;
-    const key = name.toLowerCase();
-    if (NON_PROJECT_FOLDERS.has(key)) continue;
-    tallyFolder(counts, name, key);
+    const name = validProjectFolder(match[2]);
+    if (name) tallyFolder(counts, name, name.toLowerCase());
   }
 }
 
@@ -123,53 +88,46 @@ export function readProjectNames(cache: DatabaseSync): Record<string, string> {
 }
 
 /**
- * Attribute every session that has messages but no project yet.
- * Returns the number of sessions attributed (0 = nothing to do, no scan).
+ * Attribute every session that has messages and is new, dirty (new messages
+ * arrived), missing its directory's project, or has an outdated rule version.
+ * Returns the ids whose project changed; `applyProjects` copies them to msg.
  *
- * A missing or outdated `project_algo_version` drops every stored assignment
- * first, so a rule change re-attributes every session exactly once — the same
- * pass then rebuilds the display names from the surviving folders.
+ * A session directory under Documents/GitHub/<project> wins outright. Sessions
+ * launched from the workspace root fall back to a vote over path strings in
+ * their tool payloads. Older sessions keep their tool calls in `part`; newer
+ * ones embed the same payload in `session_message.data`.
  */
-export function attributeProjects(source: DatabaseSync, cache: DatabaseSync): number {
+export function attributeProjects(
+  source: DatabaseSync,
+  cache: DatabaseSync,
+  dirty?: ReadonlySet<string>,
+): Set<string> {
   const storedVersion = Number(readMeta(cache, PROJECT_ALGO_KEY) ?? 0);
   const stale = !Number.isFinite(storedVersion) || storedVersion < PROJECT_ALGO_VERSION;
-  if (stale) {
-    // `applyProjects` only fills nulls, so the messages have to be reset too.
-    transaction(cache, () => {
-      cache.exec('update sess set project = null');
-      cache.exec('update msg set project = null');
-      writeMeta(cache, 'project_casings', '{}');
-    });
-  }
 
-  const pendingRows = cache
+  const sessionRows = cache
     .prepare(`
-      select s.id from sess s
-      where s.project is null
-        and exists (select 1 from msg m where m.session_id = s.id)
+      select s.id, s.directory, s.project from sess s
+      where exists (select 1 from msg m where m.session_id = s.id)
     `)
-    .all() as { id: string }[];
+    .all() as { id: string; directory: string | null; project: string | null }[];
+  const pendingRows = stale
+    ? sessionRows
+    : sessionRows.filter((row) => {
+        if (row.project === null) return true;
+        if (dirty?.has(row.id)) return true;
+        const fromDirectory = projectFromDirectory(row.directory);
+        return fromDirectory !== null && fromDirectory.toLowerCase() !== row.project;
+      });
   if (pendingRows.length === 0) {
     if (stale) writeMeta(cache, PROJECT_ALGO_KEY, String(PROJECT_ALGO_VERSION));
-    return 0;
+    return new Set();
   }
 
-  const pending = new Set(pendingRows.map((row) => row.id));
-  const perSession = new Map<string, FolderCounts>();
-  // Both tables are indexed on session_id, so this reads one session at a time.
   const partRows = source.prepare("select data from part where session_id = ? and data like '%GitHub%'");
   const messageRows = source.prepare(
     "select data from session_message where session_id = ? and data like '%GitHub%'",
   );
-
-  for (const id of pending) {
-    const counts: FolderCounts = new Map();
-    for (const row of partRows.all(id) as PayloadRow[]) collectFolders(row.data, counts);
-    if (counts.size === 0) {
-      for (const row of messageRows.all(id) as PayloadRow[]) collectFolders(row.data, counts);
-    }
-    perSession.set(id, counts);
-  }
 
   let casings: Record<string, Record<string, number>> = {};
   const rawCasings = readMeta(cache, 'project_casings');
@@ -180,16 +138,39 @@ export function attributeProjects(source: DatabaseSync, cache: DatabaseSync): nu
       casings = {};
     }
   }
-
+  const knownSlugs = new Set(Object.keys(casings));
   const assignments = new Map<string, string>();
-  for (const [id, counts] of perSession) {
-    assignments.set(id, bestSlug(counts));
-    for (const [slug, entry] of counts) {
-      const target = casings[slug] ?? {};
-      for (const [casing, count] of entry.casings) {
-        target[casing] = (target[casing] ?? 0) + count;
+  const changed = new Set<string>();
+
+  for (const row of pendingRows) {
+    const counts: FolderCounts = new Map();
+    const fromDirectory = projectFromDirectory(row.directory);
+    let slug: string;
+    if (fromDirectory) {
+      slug = fromDirectory.toLowerCase();
+      tallyFolder(counts, fromDirectory, slug);
+    } else {
+      for (const payload of partRows.all(row.id) as PayloadRow[]) collectFolders(payload.data, counts);
+      if (counts.size === 0) {
+        for (const payload of messageRows.all(row.id) as PayloadRow[]) collectFolders(payload.data, counts);
       }
-      casings[slug] = target;
+      // Source history can be pruned or trimmed: no fresh evidence keeps the
+      // existing assignment instead of erasing project history to root.
+      slug = counts.size > 0 ? bestSlug(counts) : (row.project ?? 'root');
+    }
+    assignments.set(row.id, slug);
+    if (row.project !== slug) changed.add(row.id);
+    // Re-attributes keep existing casing totals stable; only new sessions and
+    // unseen slugs add to the vote.
+    if (row.project === null || !knownSlugs.has(slug)) {
+      for (const [folderSlug, entry] of counts) {
+        const target = casings[folderSlug] ?? {};
+        for (const [casing, count] of entry.casings) {
+          target[casing] = (target[casing] ?? 0) + count;
+        }
+        casings[folderSlug] = target;
+        knownSlugs.add(folderSlug);
+      }
     }
   }
 
@@ -200,11 +181,11 @@ export function attributeProjects(source: DatabaseSync, cache: DatabaseSync): nu
 
   transaction(cache, () => {
     const update = cache.prepare('update sess set project = ? where id = ?');
-    for (const id of pending) update.run(assignments.get(id) ?? 'root', id);
+    for (const row of pendingRows) update.run(assignments.get(row.id) ?? 'root', row.id);
     writeMeta(cache, 'project_casings', JSON.stringify(casings));
     writeMeta(cache, 'project_names', JSON.stringify(names));
     writeMeta(cache, PROJECT_ALGO_KEY, String(PROJECT_ALGO_VERSION));
   });
 
-  return pending.size;
+  return changed;
 }

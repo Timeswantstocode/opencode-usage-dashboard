@@ -135,6 +135,8 @@ export function SessionDrawer({ session, card, onClose }: SessionDrawerProps) {
   }, [onClose]);
 
   const meta = detail ?? session;
+  const modelTotal = detail ? detail.models.length : (session.models ?? []).length;
+  const modelLabel = detail ? (detail.models[0]?.model ?? detail.model) : session.model;
   const peak = detail ? detail.timeline.reduce((max, point) => Math.max(max, point.tokens), 0) : 0;
   const peakHour = detail?.timeline.find((point) => point.tokens === peak)?.hour ?? '00';
 
@@ -153,7 +155,8 @@ export function SessionDrawer({ session, card, onClose }: SessionDrawerProps) {
         <header className={styles.head}>
           <div className={styles.headMain}>
             <p className={styles.eyebrow}>
-              {meta.project} · {meta.agent} · {meta.model}
+              {meta.project} · {meta.agent} · {modelLabel}
+              {modelTotal > 1 ? ` +${modelTotal - 1}` : ''}
             </p>
             <h2 className={styles.title} id={titleId}>
               {meta.title || 'Untitled'}
